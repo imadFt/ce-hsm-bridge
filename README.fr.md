@@ -13,9 +13,13 @@ post-quantiques de PKCS#11 3.2.
 [English](README.md)
 
 > [!WARNING]
-> Ce projet est expérimental. Il a été testé avec des HSM logiciels et une carte à puce
-> simulée, jamais avec un HSM matériel, et sans audit de sécurité indépendant.
-> Ne l'utilisez pas en production sans votre propre validation.
+> Ce projet est expérimental. Chaque version est testée sur quatre HSM logiciels
+> et simulateurs (SoftHSM2, Kryoptic, Bouncy HSM et l'image de test de NetHSM)
+> et sur une carte à puce simulée : [ce qui est testé](#tests-et-limites).
+>
+> Il n'a pas encore été testé sur un HSM matériel, et n'a pas eu d'audit de
+> sécurité indépendant. Validez-le avec votre propre HSM avant de l'utiliser
+> pour une CA de production.
 
 Si votre CA ne démarre plus après une mise à jour, voir
 [EJBCA ne démarre plus](docs/blocked.fr.md).

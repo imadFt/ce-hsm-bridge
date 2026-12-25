@@ -13,9 +13,12 @@ through PKCS#11 3.2.
 [Français](README.fr.md)
 
 > [!WARNING]
-> This project is experimental. It was tested with software HSMs and a simulated smart card,
-> not with a hardware HSM, and had no independent security review. Validate it
-> yourself before you use it for a production CA.
+> This project is experimental. Every release is tested on four software HSMs
+> and simulators (SoftHSM2, Kryoptic, Bouncy HSM and the NetHSM test image) and
+> on a simulated smart card: [what is tested](#tests-and-limits).
+>
+> It has not been tested on a hardware HSM yet, and had no independent security
+> review. Validate it with your own HSM before you use it for a production CA.
 
 If your CA stopped starting after an upgrade, see
 [EJBCA no longer starts](docs/blocked.md).
