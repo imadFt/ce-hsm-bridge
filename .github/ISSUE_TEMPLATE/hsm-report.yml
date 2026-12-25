@@ -24,7 +24,7 @@ body:
     id: version
     attributes:
       label: ce-hsm-bridge version or commit, and architecture
-      placeholder: v0.1.1, x86-64
+      placeholder: v0.1.2, x86-64
     validations:
       required: true
   - type: checkboxes

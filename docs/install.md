@@ -38,23 +38,23 @@ library.
 ### From the download, without compiling
 
 ```bash
-curl -fLO https://github.com/imadFt/ce-hsm-bridge/releases/download/v0.1.1/ce-hsm-bridge-0.1.1-ce9.6.3.tar.gz
+curl -fLO https://github.com/imadFt/ce-hsm-bridge/releases/download/v0.1.2/ce-hsm-bridge-0.1.2-ce9.6.3.tar.gz
 ```
 
 ```bash
-curl -fLO https://github.com/imadFt/ce-hsm-bridge/releases/download/v0.1.1/ce-hsm-bridge-0.1.1-ce9.6.3.tar.gz.sha256
+curl -fLO https://github.com/imadFt/ce-hsm-bridge/releases/download/v0.1.2/ce-hsm-bridge-0.1.2-ce9.6.3.tar.gz.sha256
 ```
 
 Check the file; the answer must be `OK`:
 
 ```bash
-sha256sum -c ce-hsm-bridge-0.1.1-ce9.6.3.tar.gz.sha256
+sha256sum -c ce-hsm-bridge-0.1.2-ce9.6.3.tar.gz.sha256
 ```
 
 Unpack it, then build the image:
 
 ```bash
-tar -xzf ce-hsm-bridge-0.1.1-ce9.6.3.tar.gz && cd ce-hsm-bridge-0.1.1-ce9.6.3
+tar -xzf ce-hsm-bridge-0.1.2-ce9.6.3.tar.gz && cd ce-hsm-bridge-0.1.2-ce9.6.3
 ```
 
 ```bash

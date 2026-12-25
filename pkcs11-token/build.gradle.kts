@@ -18,7 +18,7 @@ val ceLib = file("$ceHome/lib")
 require(ceLib.isDirectory) { "No lib/ directory under ceHome=$ceHome" }
 
 group = "io.github.imadft"
-version = "0.1.1"
+version = "0.1.2"
 
 java {
     toolchain {

@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.1.2 - demo and documentation
+
+For EJBCA CE 9.6.3. The two crypto tokens are the same as in 0.1.1: there is no
+need to upgrade a running CA.
+
+- The demo opens the administration pages of EJBCA on `https://127.0.0.1:18443`,
+  from the local machine only.
+- The README starts with the demo, and the limits have [their own
+  page](docs/limits.md).
+- The scripts try a failed image build a second time, and show its error.
+
 ## 0.1.1 - signing key fix
 
 For EJBCA CE 9.6.3. To upgrade from 0.1.0, rebuild the image and restart the CA:
