@@ -25,6 +25,8 @@ that no PIN is in the logs.
 |---|---|---|
 | `softhsm` | SoftHSM2, development build | The life of a CA for each algorithm of both tokens, OCSP, keys, activation, restart, moving a CA between tokens, web pages, REST |
 | `kryoptic` | Kryoptic 1.5.5 | The same cases on an independent PKCS#11 3.2 library |
+| `bouncyhsm` | Bouncy HSM 2.4.0, reached over the network | The same cases on a third PKCS#11 3.2 library |
+| `nethsm` | NetHSM 5.1, the makers' test image | The same cases with the classic algorithms and the PKCS#11 3.2 token. On another architecture than x86-64, only with `--stage nethsm` |
 | `card` | A simulated smart card: jCardSim and IsoApplet behind OpenSC | Both tokens, restart, full card |
 | `migration` | CE 9.3.7, then CE 9.6.3 with ce-hsm-bridge, on MariaDB | Migration, rollback, start of the official CE by mistake, repair of a CA whose tokens were deleted |
 | `pgmigration` | The same on PostgreSQL | The same cases |

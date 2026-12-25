@@ -66,7 +66,7 @@ Les deux peuvent servir en même temps dans la même installation.
 | **PKCS#11** | Le langage standard entre un logiciel et un HSM | OASIS |
 | **Bibliothèque PKCS#11** | Traduit ce langage pour un modèle de HSM | Le fabricant du HSM |
 | **HSM** | Crée les clés, les garde et signe | Le fabricant du HSM |
-| **SoftHSM2, Kryoptic** | Des HSM logiciels, pour les tests seulement | Projets libres |
+| **SoftHSM2, Kryoptic, Bouncy HSM, NetHSM (image de test)** | Des HSM logiciels, pour les tests seulement | Projets libres |
 | **p11-kit** | Relie deux conteneurs, dans la démonstration séparée seulement | Projet libre |
 
 **Ce qui se passe quand la CA signe :**
@@ -191,7 +191,7 @@ procédure et ses limites sont dans [docs/migration.fr.md](docs/migration.fr.md)
 
 | Testé | Pas encore testé |
 |---|---|
-| SoftHSM2 et Kryoptic, deux HSM logiciels | Un HSM matériel |
+| Quatre HSM logiciels : SoftHSM2, Kryoptic, Bouncy HSM et l'image de test de NetHSM | Un HSM matériel |
 | Une carte à puce simulée | Une vraie carte à puce |
 | Linux arm64 et x86-64, suite rapide sur machines natives | La suite complète sur x86-64 natif |
 | Migration depuis CE 9.3.7 | Migration depuis CE 9.6.0 ou 9.6.1 : aucune version publique |

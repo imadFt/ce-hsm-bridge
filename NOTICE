@@ -50,6 +50,9 @@ container image:
   EJBCA Community Edition, official image and source   LGPL-2.1-or-later
   SoftHSM2                                             BSD 2-Clause
   Kryoptic                                             Apache-2.0
+  Bouncy HSM                                           BSD 3-Clause
+  NetHSM, test image                                   EUPL-1.2
+  nethsm-pkcs11 (PKCS#11 module of NetHSM)             Apache-2.0
   OpenSC                                               LGPL-2.1-or-later
   pcsc-lite                                            BSD 3-Clause (mostly)
   vsmartcard (virtual smart card reader)               GPL-3.0

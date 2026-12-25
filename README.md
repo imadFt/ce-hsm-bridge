@@ -9,8 +9,8 @@ restored, and a new PKCS#11 3.2 crypto token with post-quantum signatures.
 > registered trademark of its owner and is used here only to describe
 > compatibility. This project contains no code from EJBCA Enterprise Edition.
 
-**Status: experimental.** Everything below was tested with two software HSMs
-(SoftHSM2 and Kryoptic) and a simulated smart card, on arm64 and x86-64,
+**Status: experimental.** Everything below was tested with four software HSMs
+(SoftHSM2, Kryoptic, Bouncy HSM and NetHSM) and a simulated smart card, on arm64 and x86-64,
 mostly through the command line. No hardware HSM, no security review. Do not put a production CA on it
 without doing your own validation. See [Limits](#limits).
 
@@ -170,7 +170,8 @@ scripts/suite.sh --list --full    # the cases, without running anything
 The suite runs every algorithm of both tokens through the whole life of a CA
 (keys, root and subordinate CA, issuance, revocation, CRL, OCSP, renewal with
 the same key and with a new one) on SoftHSM2 and on Kryoptic, a second and
-independent PKCS#11 3.2 library. It also covers both tokens on a simulated
+independent PKCS#11 3.2 library, then on Bouncy HSM and, for the classic
+algorithms, on NetHSM. It also covers both tokens on a simulated
 smart card (jCardSim and IsoApplet behind OpenSC), the migration from CE 9.3.7
 on MariaDB and PostgreSQL, token management, load, and HSM failures.
 What it covers and what it does not check are in
@@ -220,9 +221,10 @@ The three that matter most before you choose it:
 In detail:
 
 - Software HSMs only (SoftHSM2, a development build of it for ML-DSA and
-  SLH-DSA, and Kryoptic) and a simulated smart card. No hardware HSM and no
+  SLH-DSA, Kryoptic, Bouncy HSM, and the test image of NetHSM) and a simulated smart card. No hardware HSM and no
   real card was tested.
-- Tested on Linux arm64 and x86-64. On native x86-64, only the quick level of
+- Tested on Linux arm64 and x86-64, except Bouncy HSM and NetHSM: arm64 only,
+  with NetHSM itself under x86-64 emulation. On native x86-64, only the quick level of
   the suite was run (151 cases, all passed). The native structures of the PKCS#11 3.2 token assume a 64-bit
   Linux or macOS.
 - The tests read the admin web pages (the tokens and their keys show up, both
@@ -241,6 +243,8 @@ In detail:
 - CE 9.6.3 cannot renew the key of an SLH-DSA CA, with any crypto token.
 - The classic token does not generate Ed25519 keys; the PKCS#11 3.2 token
   does. Kryoptic 1.5.5 refuses the brainpool curves.
+- With NetHSM, use the PKCS#11 3.2 token, and not version 0.1.0. See
+  [HSM compatibility](docs/hsm-compatibility.md#nethsm).
 - When the HSM refuses the second key of a composite pair, CE leaves the
   first one (ML-DSA, alias ending in `-COMPQ`) in the HSM; remove it with
   `cryptotoken removekey`.

@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- **PKCS#11 3.2 token: a signature could come from another key of the same
+  slot.** The token kept the handle of a private key from one PKCS#11 session
+  to the next. A library may number its objects anew: the module of NetHSM does
+  so when the classic token is loaded after the PKCS#11 3.2 one. The old handle
+  then designates another key. The token now checks, before each signature, that
+  the handle designates the key that was asked for, and looks it up again if not.
+  Seen with NetHSM only. Version 0.1.0 is affected.
+- The test suite also runs on Bouncy HSM and NetHSM.
+
 ## 0.1.0 - first release, experimental
 
 For EJBCA CE 9.6.3.

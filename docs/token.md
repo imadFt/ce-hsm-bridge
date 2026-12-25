@@ -64,4 +64,6 @@ hashing = hsm
   asks whether to continue, answer no: the token would not be usable.
 - The file is read at each start of the CA. Keep it in place, on a persistent
   volume in a container, and restart the CA after a change.
+- A CA cannot be created when the HSM lacks the mechanism, as NetHSM does for
+  ECDSA with SHA-3: use `ca`.
 - Composite signatures with `hashing = hsm` were not tested.
