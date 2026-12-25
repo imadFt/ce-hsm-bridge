@@ -1,6 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.1.1 - signing key fix
+
+For EJBCA CE 9.6.3. To upgrade from 0.1.0, rebuild the image and restart the CA:
+the database, the keys and the settings do not change.
 
 - **PKCS#11 3.2 token: a signature could come from another key of the same
   slot.** The token kept the handle of a private key from one PKCS#11 session

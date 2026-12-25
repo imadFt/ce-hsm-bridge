@@ -41,23 +41,23 @@ Elle ne contient aucune bibliothèque de HSM.
 ### Avec le téléchargement, sans compiler
 
 ```bash
-curl -fLO https://github.com/imadFt/ce-hsm-bridge/releases/download/v0.1.0/ce-hsm-bridge-0.1.0-ce9.6.3.tar.gz
+curl -fLO https://github.com/imadFt/ce-hsm-bridge/releases/download/v0.1.1/ce-hsm-bridge-0.1.1-ce9.6.3.tar.gz
 ```
 
 ```bash
-curl -fLO https://github.com/imadFt/ce-hsm-bridge/releases/download/v0.1.0/ce-hsm-bridge-0.1.0-ce9.6.3.tar.gz.sha256
+curl -fLO https://github.com/imadFt/ce-hsm-bridge/releases/download/v0.1.1/ce-hsm-bridge-0.1.1-ce9.6.3.tar.gz.sha256
 ```
 
 Vérifiez le fichier ; la réponse doit être `OK` (ou `Réussi`) :
 
 ```bash
-sha256sum -c ce-hsm-bridge-0.1.0-ce9.6.3.tar.gz.sha256
+sha256sum -c ce-hsm-bridge-0.1.1-ce9.6.3.tar.gz.sha256
 ```
 
 Ouvrez-le, puis construisez l'image :
 
 ```bash
-tar -xzf ce-hsm-bridge-0.1.0-ce9.6.3.tar.gz && cd ce-hsm-bridge-0.1.0-ce9.6.3
+tar -xzf ce-hsm-bridge-0.1.1-ce9.6.3.tar.gz && cd ce-hsm-bridge-0.1.1-ce9.6.3
 ```
 
 ```bash
