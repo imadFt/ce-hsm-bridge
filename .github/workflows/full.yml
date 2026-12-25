@@ -1,0 +1,48 @@
+# SPDX-License-Identifier: LGPL-2.1-or-later
+#
+# The whole matrix of the test suite, once a week and on request, on native
+# x86-64. One job per stage, so that each stays under the time limit of a job.
+name: Full suite
+
+on:
+  schedule:
+    - cron: '17 2 * * 6'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  OPENSSL_TAG: openssl-3.5.10
+  OPENSSL_COMMIT: 938b2b47eb2a7c2d12fd0f23aa14b560249883ca
+
+jobs:
+  stage:
+    name: ${{ matrix.stage }}
+    strategy:
+      fail-fast: false
+      matrix:
+        stage: [softhsm, kryoptic, card, migration, pgmigration, resilience, regression, separated, install]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/openssl
+      - name: Test suite, one stage
+        run: scripts/suite.sh --full --stage "${{ matrix.stage }}"
+      - name: Report
+        if: always()
+        run: cat .work/suite-results/latest/report.md >> "$GITHUB_STEP_SUMMARY" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: suite-full-${{ matrix.stage }}
+          # Reports and logs only: the work directories hold the throwaway
+          # private keys of the test end entities.
+          path: |
+            .work/suite-results/*/report.md
+            .work/suite-results/*/junit.xml
+            .work/suite-results/*/results.tsv
+            .work/suite-results/*/run-info.txt
+            .work/suite-results/*/logs/
+          if-no-files-found: warn

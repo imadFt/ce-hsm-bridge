@@ -1,0 +1,51 @@
+# SPDX-License-Identifier: LGPL-2.1-or-later
+name: HSM report
+description: Tell whether your HSM works with ce-hsm-bridge, good or bad.
+title: "[HSM] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Test on a **test partition**, never on a production one.
+        **Do not include** a PIN, a key, a production serial number, or a vendor log that you have not read.
+  - type: input
+    id: hsm
+    attributes:
+      label: HSM model and firmware
+    validations:
+      required: true
+  - type: input
+    id: library
+    attributes:
+      label: PKCS#11 library and version
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: ce-hsm-bridge version or commit, and architecture
+      placeholder: v0.1.0, x86-64
+    validations:
+      required: true
+  - type: checkboxes
+    id: works
+    attributes:
+      label: What works
+      options:
+        - label: Classic token (PKCS11CryptoToken), RSA
+        - label: Classic token (PKCS11CryptoToken), ECDSA
+        - label: PKCS#11 3.2 token, RSA
+        - label: PKCS#11 3.2 token, ECDSA
+        - label: PKCS#11 3.2 token, Ed25519
+        - label: PKCS#11 3.2 token, ML-DSA
+        - label: PKCS#11 3.2 token, SLH-DSA
+        - label: A CA on the token issues a certificate and a CRL
+        - label: The CA signs again after a restart
+  - type: textarea
+    id: problems
+    attributes:
+      label: What does not work, with the exact message
+  - type: textarea
+    id: settings
+    attributes:
+      label: Settings that were needed (hashing option, attributes file, HSM policy)

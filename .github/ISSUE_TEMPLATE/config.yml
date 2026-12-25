@@ -1,0 +1,6 @@
+# SPDX-License-Identifier: LGPL-2.1-or-later
+blank_issues_enabled: true
+contact_links:
+  - name: Report a vulnerability
+    url: https://github.com/imadFt/ce-hsm-bridge/security/advisories/new
+    about: Privately, never in a public issue.

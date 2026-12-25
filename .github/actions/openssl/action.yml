@@ -1,0 +1,33 @@
+# SPDX-License-Identifier: LGPL-2.1-or-later
+#
+# The test suite verifies ML-DSA and SLH-DSA signatures with the OpenSSL of
+# the host, and needs 3.5 or later; the runners have an older one. This builds
+# a pinned release once per runner type and keeps it in the cache.
+name: OpenSSL for the verifications
+description: Builds a pinned OpenSSL 3.5 and puts it first on the PATH.
+runs:
+  using: composite
+  steps:
+    - id: cache
+      uses: actions/cache@v4
+      with:
+        path: ~/openssl
+        key: openssl-${{ env.OPENSSL_TAG }}-${{ runner.os }}-${{ runner.arch }}-with-config
+    - if: steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: |
+        git clone --quiet --depth 1 --branch "$OPENSSL_TAG" https://github.com/openssl/openssl.git "$RUNNER_TEMP/openssl"
+        cd "$RUNNER_TEMP/openssl"
+        test "$(git rev-parse HEAD)" = "$OPENSSL_COMMIT"
+        ./Configure --prefix="$HOME/openssl" --libdir=lib no-tests no-docs >/dev/null
+        make -s -j"$(nproc)" >/dev/null
+        # install_ssldirs adds openssl.cnf, without which "openssl req" does not run.
+        make -s install_sw install_ssldirs >/dev/null
+    - shell: bash
+      run: |
+        echo "$HOME/openssl/bin" >> "$GITHUB_PATH"
+        echo "LD_LIBRARY_PATH=$HOME/openssl/lib" >> "$GITHUB_ENV"
+        LD_LIBRARY_PATH="$HOME/openssl/lib" "$HOME/openssl/bin/openssl" version
+        LD_LIBRARY_PATH="$HOME/openssl/lib" "$HOME/openssl/bin/openssl" list -signature-algorithms | grep -i -q ML-DSA-65
+        LD_LIBRARY_PATH="$HOME/openssl/lib" "$HOME/openssl/bin/openssl" req -new -newkey rsa:2048 -nodes \
+          -keyout "$RUNNER_TEMP/check.key" -subj /CN=check -out "$RUNNER_TEMP/check.csr" 2>/dev/null

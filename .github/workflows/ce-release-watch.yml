@@ -1,0 +1,51 @@
+# SPDX-License-Identifier: LGPL-2.1-or-later
+#
+# Once a week: is there a CE release newer than the one this project supports?
+# If so, open an issue that says whether the patches still apply to it.
+name: CE release watch
+
+on:
+  schedule:
+    - cron: '41 5 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  watch:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compare with the latest CE release
+        id: check
+        run: |
+          status=0
+          scripts/check-ce-release.sh > check.txt || status=$?
+          cat check.txt
+          echo "status=$status" >> "$GITHUB_OUTPUT"
+          echo "latest=$(sed -n 's/^latest: *//p' check.txt)" >> "$GITHUB_OUTPUT"
+          [ "$status" -eq 0 ] || [ "$status" -eq 10 ]
+      - name: Open an issue, once per release
+        if: steps.check.outputs.status == '10'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LATEST: ${{ steps.check.outputs.latest }}
+        run: |
+          title="CE $LATEST is out"
+          if [ -n "$(gh issue list --repo "$GITHUB_REPOSITORY" --state all --search "in:title \"$title\"" --json number --jq '.[].number')" ]; then
+              echo "An issue for $LATEST exists already."
+              exit 0
+          fi
+          {
+              echo "A CE release newer than the supported one was published."
+              echo
+              echo '```'
+              cat check.txt
+              echo '```'
+              echo
+              echo "To do: rebase the patches into ce-patches/$LATEST, set CE_VERSION in docker/Dockerfile and CE_TAG in the workflows, run the full test suite, update the README."
+          } > body.md
+          gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body-file body.md

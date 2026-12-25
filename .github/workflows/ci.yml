@@ -1,0 +1,69 @@
+# SPDX-License-Identifier: LGPL-2.1-or-later
+#
+# Every push and pull request: the unit tests of the PKCS#11 3.2 token and the
+# quick level of the test suite, on native x86-64 and native arm64.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CE_TAG: r9.6.3
+  OPENSSL_TAG: openssl-3.5.10
+  OPENSSL_COMMIT: 938b2b47eb2a7c2d12fd0f23aa14b560249883ca
+
+jobs:
+  unit:
+    name: Unit tests (${{ matrix.runner }})
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: CE source tree (only its lib/ directory is read)
+        run: git clone --quiet --depth 1 --branch "$CE_TAG" https://github.com/Keyfactor/ejbca-ce.git "$RUNNER_TEMP/ejbca-ce"
+      - name: Unit tests against SoftHSM2
+        run: CE_HOME="$RUNNER_TEMP/ejbca-ce" scripts/test-p11v32.sh
+
+  suite:
+    name: Suite, quick level (${{ matrix.runner }})
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/openssl
+      - name: Architecture
+        run: uname -m && docker version --format '{{.Server.Arch}}' && docker compose version
+      - name: Test suite
+        run: scripts/suite.sh --quick
+      - name: Report
+        if: always()
+        run: cat .work/suite-results/latest/report.md >> "$GITHUB_STEP_SUMMARY" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: suite-quick-${{ matrix.runner }}
+          # Reports and logs only: the work directories hold the throwaway
+          # private keys of the test end entities.
+          path: |
+            .work/suite-results/*/report.md
+            .work/suite-results/*/junit.xml
+            .work/suite-results/*/results.tsv
+            .work/suite-results/*/run-info.txt
+            .work/suite-results/*/logs/
+          if-no-files-found: warn
