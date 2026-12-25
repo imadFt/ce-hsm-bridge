@@ -85,20 +85,10 @@ Le projet ajoute à EJBCA deux « jetons cryptographiques ». Un jeton est une
 fiche de connexion : il dit à EJBCA quelle bibliothèque charger et quel
 emplacement du HSM ouvrir. **Il ne contient pas les clés.**
 
-```mermaid
-flowchart LR
-    A["EJBCA CE 9.6.3"] --> C["Jeton classique<br/>RSA, ECDSA"]
-    A --> D["Jeton PKCS#11 3.2<br/>RSA, ECDSA, Ed25519,<br/>ML-DSA, SLH-DSA, composites"]
-    subgraph bridge["ce-hsm-bridge"]
-        C
-        D
-    end
-    C -->|"SunPKCS11 (Java)"| G["Bibliothèque PKCS#11<br/>du fabricant"]
-    D -->|jacknji11| G
-    G --> H["HSM"]
-    style D fill:#16834b,color:#fff
-    style C fill:#0969da,color:#fff
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/architecture.fr-dark.svg">
+  <img alt="EJBCA CE envoie ses demandes de signature à l'un des deux jetons de ce-hsm-bridge. Le jeton les transmet à la bibliothèque PKCS#11 du fabricant. Le HSM signe et les clés privées n'en sortent jamais." src="docs/images/architecture.fr-light.svg" width="100%">
+</picture>
 
 **Ce qui se passe quand la CA signe :**
 

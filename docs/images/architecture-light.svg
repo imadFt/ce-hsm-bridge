@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 404" role="img" aria-labelledby="t d" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif">
+<title id="t">Architecture of ce-hsm-bridge</title>
+<desc id="d">EJBCA CE sends signature requests to one of the two crypto tokens of ce-hsm-bridge. The token passes them to the PKCS#11 library of the HSM vendor. The HSM signs and the private keys never leave it.</desc>
+<rect width="1000" height="404" rx="12" fill="#ffffff"/>
+<text x="120" y="34" font-size="12" font-weight="700" fill="#59636e" text-anchor="middle" letter-spacing="1.2">KEYFACTOR</text>
+<text x="490" y="34" font-size="12" font-weight="700" fill="#0969da" text-anchor="middle" letter-spacing="1.2">THIS PROJECT</text>
+<text x="870" y="34" font-size="12" font-weight="700" fill="#59636e" text-anchor="middle" letter-spacing="1.2">YOUR HSM VENDOR</text>
+<rect x="20" y="50" width="200" height="300" rx="12" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1.5"/>
+<text x="120" y="92" font-size="20" font-weight="700" fill="#1f2328" text-anchor="middle">EJBCA CE</text>
+<text x="120" y="114" font-size="13" font-weight="400" fill="#59636e" text-anchor="middle">9.6.3 · Your PKI</text>
+<rect x="40" y="144" width="160" height="44" rx="8" fill="#ffffff" stroke="#d0d7de" stroke-width="1"/>
+<text x="120" y="171" font-size="14" font-weight="500" fill="#1f2328" text-anchor="middle">Certificates</text>
+<rect x="40" y="204" width="160" height="44" rx="8" fill="#ffffff" stroke="#d0d7de" stroke-width="1"/>
+<text x="120" y="231" font-size="14" font-weight="500" fill="#1f2328" text-anchor="middle">CRL and OCSP</text>
+<rect x="40" y="264" width="160" height="44" rx="8" fill="#ffffff" stroke="#d0d7de" stroke-width="1"/>
+<text x="120" y="291" font-size="14" font-weight="500" fill="#1f2328" text-anchor="middle">Administration</text>
+<rect x="310" y="50" width="360" height="300" rx="14" fill="#eef6ff" stroke="#0969da" stroke-width="2"/>
+<text x="490" y="82" font-size="18" font-weight="700" fill="#0969da" text-anchor="middle">ce-hsm-bridge</text>
+<rect x="328" y="98" width="324" height="102" rx="10" fill="#ffffff" stroke="#d0d7de" stroke-width="1"/>
+<text x="346" y="124" font-size="16" font-weight="700" fill="#1f2328" text-anchor="start">Classic token</text>
+<text x="346" y="144" font-size="13" font-weight="400" fill="#59636e" text-anchor="start">For your existing CAs and keys</text>
+<rect x="346" y="159" width="44.8" height="26" rx="13" fill="#ffffff" stroke="#d0d7de" stroke-width="1"/>
+<text x="368.4" y="176.5" font-size="13" font-weight="500" fill="#1f2328" text-anchor="middle">RSA</text>
+<rect x="398.8" y="159" width="60.0" height="26" rx="13" fill="#ffffff" stroke="#d0d7de" stroke-width="1"/>
+<text x="428.8" y="176.5" font-size="13" font-weight="500" fill="#1f2328" text-anchor="middle">ECDSA</text>
+<rect x="328" y="212" width="324" height="124" rx="10" fill="#ffffff" stroke="#1a7f37" stroke-width="1.5"/>
+<text x="346" y="238" font-size="16" font-weight="700" fill="#1f2328" text-anchor="start">PKCS#11 3.2 token</text>
+<text x="346" y="257" font-size="13" font-weight="400" fill="#59636e" text-anchor="start">For post-quantum and new CAs</text>
+<rect x="346" y="268" width="44.8" height="26" rx="13" fill="#ffffff" stroke="#d0d7de" stroke-width="1"/>
+<text x="368.4" y="285.5" font-size="13" font-weight="500" fill="#1f2328" text-anchor="middle">RSA</text>
+<rect x="398.8" y="268" width="60.0" height="26" rx="13" fill="#ffffff" stroke="#d0d7de" stroke-width="1"/>
+<text x="428.8" y="285.5" font-size="13" font-weight="500" fill="#1f2328" text-anchor="middle">ECDSA</text>
+<rect x="466.8" y="268" width="75.19999999999999" height="26" rx="13" fill="#ffffff" stroke="#d0d7de" stroke-width="1"/>
+<text x="504.4" y="285.5" font-size="13" font-weight="500" fill="#1f2328" text-anchor="middle">Ed25519</text>
+<rect x="346" y="300" width="67.6" height="26" rx="13" fill="#dafbe1" stroke="#1a7f37" stroke-width="1"/>
+<text x="379.8" y="317.5" font-size="13" font-weight="600" fill="#1a7f37" text-anchor="middle">ML-DSA</text>
+<rect x="421.6" y="300" width="75.19999999999999" height="26" rx="13" fill="#dafbe1" stroke="#1a7f37" stroke-width="1"/>
+<text x="459.20000000000005" y="317.5" font-size="13" font-weight="600" fill="#1a7f37" text-anchor="middle">SLH-DSA</text>
+<rect x="504.8" y="300" width="98.0" height="26" rx="13" fill="#dafbe1" stroke="#1a7f37" stroke-width="1"/>
+<text x="553.8" y="317.5" font-size="13" font-weight="600" fill="#1a7f37" text-anchor="middle">Composites</text>
+<rect x="760" y="50" width="220" height="96" rx="12" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1.5"/>
+<text x="870" y="94" font-size="16" font-weight="700" fill="#1f2328" text-anchor="middle">PKCS#11 library</text>
+<text x="870" y="116" font-size="13" font-weight="400" fill="#59636e" text-anchor="middle">The driver of the HSM</text>
+<path d="M870 146v38" stroke="#59636e" stroke-width="1.8"/><path d="M870 146l-5.5 9.6h11zM870 190l-5.5 -9.6h11z" fill="#59636e"/>
+<rect x="760" y="190" width="220" height="160" rx="12" fill="#f6f8fa" stroke="#1f2328" stroke-width="2"/>
+<g transform="translate(870 226)" fill="none" stroke="#1a7f37" stroke-width="3" stroke-linecap="round"><circle cx="-13" cy="0" r="8.5"/><path d="M-4.5 0H21M14 0v7M21 0v9"/></g>
+<text x="870" y="272" font-size="22" font-weight="700" fill="#1f2328" text-anchor="middle">HSM</text>
+<text x="870" y="298" font-size="13" font-weight="400" fill="#59636e" text-anchor="middle">Generates the keys,</text>
+<text x="870" y="316" font-size="13" font-weight="400" fill="#59636e" text-anchor="middle">keeps them and signs</text>
+<path d="M226 180H298" stroke="#59636e" stroke-width="1.8" fill="none"/><path d="M304 180l-9.600000000000001 -5.5v11z" fill="#59636e"/>
+<text x="265.0" y="171" font-size="12" font-weight="400" fill="#59636e" text-anchor="middle">request</text>
+<path d="M304 212H232" stroke="#59636e" stroke-width="1.8" fill="none" stroke-dasharray="4 4"/><path d="M226 212l9.600000000000001 -5.5v11z" fill="#59636e"/>
+<text x="265.0" y="230" font-size="12" font-weight="400" fill="#59636e" text-anchor="middle">signature</text>
+<path d="M676 90H748" stroke="#59636e" stroke-width="1.8" fill="none"/><path d="M754 90l-9.600000000000001 -5.5v11z" fill="#59636e"/>
+<text x="715.0" y="81" font-size="12" font-weight="400" fill="#59636e" text-anchor="middle">request</text>
+<path d="M754 116H682" stroke="#59636e" stroke-width="1.8" fill="none" stroke-dasharray="4 4"/><path d="M676 116l9.600000000000001 -5.5v11z" fill="#59636e"/>
+<text x="715.0" y="134" font-size="12" font-weight="400" fill="#59636e" text-anchor="middle">signature</text>
+<text x="500" y="384" font-size="14" font-weight="600" fill="#1a7f37" text-anchor="middle">The private keys never leave the HSM</text>
+</svg>

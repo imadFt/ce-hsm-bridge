@@ -72,20 +72,10 @@ To stop the demo and delete its data:
 
 ## Architecture
 
-```mermaid
-flowchart LR
-    A["EJBCA CE 9.6.3"] --> C["Classic token<br/>RSA, ECDSA"]
-    A --> D["PKCS#11 3.2 token<br/>RSA, ECDSA, Ed25519,<br/>ML-DSA, SLH-DSA, composites"]
-    subgraph bridge["ce-hsm-bridge"]
-        C
-        D
-    end
-    C -->|"SunPKCS11 (Java)"| G["PKCS#11 library<br/>of the HSM vendor"]
-    D -->|jacknji11| G
-    G --> H["HSM"]
-    style D fill:#16834b,color:#fff
-    style C fill:#0969da,color:#fff
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/architecture-dark.svg">
+  <img alt="EJBCA CE sends signature requests to one of the two crypto tokens of ce-hsm-bridge. The token passes them to the PKCS#11 library of the HSM vendor. The HSM signs and the private keys never leave it." src="docs/images/architecture-light.svg" width="100%">
+</picture>
 
 The two crypto tokens can be used together. The HSM generates the keys, keeps
 them and signs: there is no cryptographic code of our own.
