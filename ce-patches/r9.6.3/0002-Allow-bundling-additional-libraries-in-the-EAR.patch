@@ -1,0 +1,25 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: ce-hsm-bridge <noreply@invalid>
+Date: Sun, 13 Dec 2026 22:07:22 +0100
+Subject: [PATCH] Allow bundling additional libraries in the EAR
+
+-PextraEarLibDir=<dir> adds every JAR in <dir> to the EAR's lib
+directory, for example a crypto token implementation.
+---
+ build.gradle.kts | 3 +++
+ 1 file changed, 3 insertions(+)
+
+diff --git a/build.gradle.kts b/build.gradle.kts
+index 04ee3fbfd7..4f6b14c9d8 100644
+--- a/build.gradle.kts
++++ b/build.gradle.kts
+@@ -185,6 +185,9 @@ dependencies {
+     earlib(project(path = ":modules:plugins", configuration = "archives"))
+     earlib(project(path = ":modules:ejbca-ws-cli", configuration = "archives"))
+     earlib(project(path = ":modules:ejbca-repository", configuration = "archives"))
++    // Additional libraries to bundle in the EAR's lib directory, for example crypto token implementations.
++    // Usage: -PextraEarLibDir=/path/to/directory/with/jars
++    (findProperty("extraEarLibDir") as String?)?.let { earlib(fileTree(it) { include("*.jar") }) }
+     if (edition == "ee") {
+         earlib(project(path = ":modules:cesecore-cvcca", configuration = "archives"))
+         earlib(project(path = ":modules:acme:common", configuration = "archives"))

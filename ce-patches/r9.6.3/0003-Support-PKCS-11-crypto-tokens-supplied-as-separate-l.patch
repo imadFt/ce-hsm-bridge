@@ -1,0 +1,260 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: ce-hsm-bridge <noreply@invalid>
+Date: Sun, 13 Dec 2026 22:55:41 +0100
+Subject: [PATCH] Support PKCS#11 crypto tokens supplied as separate libraries
+
+A crypto token implementation that is not part of the bundled crypto
+token library can register itself with the crypto token factory at
+startup. The admin web and the command line treat such a type like the
+built-in PKCS#11 crypto token: library path and slot reference.
+---
+ .../admin/cryptotoken/CryptoTokenMBean.java   |  19 ++-
+ .../token/ExternalPkcs11CryptoTokens.java     | 110 ++++++++++++++++++
+ .../cryptotoken/CryptoTokenCreateCommand.java |   9 +-
+ .../ejbca/core/ejb/StartupSingletonBean.java  |   2 +
+ 4 files changed, 134 insertions(+), 6 deletions(-)
+ create mode 100644 modules/cesecore-common/src/org/cesecore/keys/token/ExternalPkcs11CryptoTokens.java
+
+diff --git a/modules/admin-gui/src/org/ejbca/ui/web/admin/cryptotoken/CryptoTokenMBean.java b/modules/admin-gui/src/org/ejbca/ui/web/admin/cryptotoken/CryptoTokenMBean.java
+index d5fb0d06ae..a1d8180e7c 100644
+--- a/modules/admin-gui/src/org/ejbca/ui/web/admin/cryptotoken/CryptoTokenMBean.java
++++ b/modules/admin-gui/src/org/ejbca/ui/web/admin/cryptotoken/CryptoTokenMBean.java
+@@ -66,6 +66,7 @@ import org.cesecore.keys.token.AzureAuthenticationType;
+ import org.cesecore.keys.token.CryptoTokenCompositeWrapper;
+ import org.cesecore.keys.token.CryptoTokenConstants;
+ import org.cesecore.keys.token.CryptoTokenFactory;
++import org.cesecore.keys.token.ExternalPkcs11CryptoTokens;
+ import org.cesecore.keys.token.CryptoTokenInfo;
+ import org.cesecore.keys.token.CryptoTokenManagementSession;
+ import org.cesecore.keys.token.CryptoTokenManagementSessionLocal;
+@@ -269,7 +270,8 @@ public class CryptoTokenMBean extends BaseManagedBean implements Serializable {
+ 
+         public boolean isP11SlotType() {
+             return CryptoTokenFactory.PKCS11_SIMPLE_NAME.equals(cryptoTokenInfo.getType()) ||
+-                    CryptoTokenFactory.JACKNJI_SIMPLE_NAME.equals(cryptoTokenInfo.getType());
++                    CryptoTokenFactory.JACKNJI_SIMPLE_NAME.equals(cryptoTokenInfo.getType()) ||
++                    ExternalPkcs11CryptoTokens.isExternalPkcs11Type(cryptoTokenInfo.getType());
+         }
+ 
+         public boolean isP11NG() {
+@@ -635,7 +637,8 @@ public class CryptoTokenMBean extends BaseManagedBean implements Serializable {
+ 
+         public boolean isShowP11CryptoToken() {
+             return CryptoTokenFactory.PKCS11_SIMPLE_NAME.equals(getType()) ||
+-                    CryptoTokenFactory.JACKNJI_SIMPLE_NAME.equals(getType());
++                    CryptoTokenFactory.JACKNJI_SIMPLE_NAME.equals(getType()) ||
++                    ExternalPkcs11CryptoTokens.isExternalPkcs11Type(getType());
+         }
+ 
+         public boolean isShowP11NGCryptoToken() {
+@@ -1324,10 +1327,14 @@ public class CryptoTokenMBean extends BaseManagedBean implements Serializable {
+             final Properties properties = new Properties();
+             String className = null;
+             if (CryptoTokenFactory.PKCS11_SIMPLE_NAME.equals(getCurrentCryptoToken().getType()) ||
+-                    CryptoTokenFactory.JACKNJI_SIMPLE_NAME.equals(getCurrentCryptoToken().getType())) {
++                    CryptoTokenFactory.JACKNJI_SIMPLE_NAME.equals(getCurrentCryptoToken().getType()) ||
++                    ExternalPkcs11CryptoTokens.isExternalPkcs11Type(getCurrentCryptoToken().getType())) {
+                 className = getCurrentCryptoToken().getType().equals("PKCS11CryptoToken")
+                         ? CryptoTokenFactory.PKCS11_NAME
+                         : CryptoTokenFactory.JACKNJI_NAME;
++                if (ExternalPkcs11CryptoTokens.isExternalPkcs11Type(getCurrentCryptoToken().getType())) {
++                    className = ExternalPkcs11CryptoTokens.getClassName(getCurrentCryptoToken().getType());
++                }
+                 String library = getCurrentCryptoToken().getP11Library();
+                 properties.setProperty(CryptoTokenConstants.SHLIB_LABEL_KEY, library);
+                 String slotTextValue = getCurrentCryptoToken().getP11Slot().trim();
+@@ -1638,7 +1645,8 @@ public class CryptoTokenMBean extends BaseManagedBean implements Serializable {
+                 continue;
+             }
+             if (availableCryptoToken.getClassPath().equals(CryptoTokenFactory.PKCS11_NAME) ||
+-                    availableCryptoToken.getClassPath().equals(CryptoTokenFactory.JACKNJI_NAME)) {
++                    availableCryptoToken.getClassPath().equals(CryptoTokenFactory.JACKNJI_NAME) ||
++                    ExternalPkcs11CryptoTokens.isExternalPkcs11ClassName(availableCryptoToken.getClassPath())) {
+                 // Never expose the PKCS11 or "PKCS11 NG" crypto tokens when creating new tokens if not enabled in web.properties
+                 if (availableCryptoToken.getClassPath().equals(CryptoTokenFactory.PKCS11_NAME) && !WebConfiguration.isSunP11Enabled()) {
+                     if (log.isDebugEnabled()) {
+@@ -1754,7 +1762,8 @@ public class CryptoTokenMBean extends BaseManagedBean implements Serializable {
+                 currentCryptoToken.setAllowExplicitParameters(cryptoTokenInfo.isAllowExplicitParameters());
+ 
+                 if (cryptoTokenInfo.getType().equals(CryptoTokenFactory.PKCS11_SIMPLE_NAME) ||
+-                        cryptoTokenInfo.getType().equals(CryptoTokenFactory.JACKNJI_SIMPLE_NAME)) {
++                        cryptoTokenInfo.getType().equals(CryptoTokenFactory.JACKNJI_SIMPLE_NAME) ||
++                        ExternalPkcs11CryptoTokens.isExternalPkcs11Type(cryptoTokenInfo.getType())) {
+                     currentCryptoToken.setP11AttributeFile(cryptoTokenInfo.getP11AttributeFile());
+                     currentCryptoToken.setP11Library(cryptoTokenInfo.getP11Library());
+                     currentCryptoToken.setP11Slot(cryptoTokenInfo.getP11Slot());
+diff --git a/modules/cesecore-common/src/org/cesecore/keys/token/ExternalPkcs11CryptoTokens.java b/modules/cesecore-common/src/org/cesecore/keys/token/ExternalPkcs11CryptoTokens.java
+new file mode 100644
+index 0000000000..f975680deb
+--- /dev/null
++++ b/modules/cesecore-common/src/org/cesecore/keys/token/ExternalPkcs11CryptoTokens.java
+@@ -0,0 +1,110 @@
++/*************************************************************************
++ *                                                                       *
++ *  CESeCore: CE Security Core                                           *
++ *                                                                       *
++ *  This software is free software; you can redistribute it and/or       *
++ *  modify it under the terms of the GNU Lesser General Public           *
++ *  License as published by the Free Software Foundation; either         *
++ *  version 2.1 of the License, or any later version.                    *
++ *                                                                       *
++ *  See terms of license at gnu.org.                                     *
++ *                                                                       *
++ *************************************************************************/
++package org.cesecore.keys.token;
++
++import java.util.ArrayList;
++import java.util.Collections;
++import java.util.LinkedHashMap;
++import java.util.List;
++import java.util.Map;
++
++import org.apache.log4j.Logger;
++
++/**
++ * PKCS#11 crypto token implementations that are supplied as separate libraries
++ * instead of being part of the crypto token library bundled with EJBCA.
++ *
++ * Such a crypto token is configured like the built-in PKCS#11 crypto token:
++ * with a library path and a slot reference. A library that supplies one also
++ * supplies a registration class, which makes the implementation known to the
++ * crypto token factory.
++ */
++public final class ExternalPkcs11CryptoTokens {
++
++    private static final Logger log = Logger.getLogger(ExternalPkcs11CryptoTokens.class);
++
++    /** Crypto token class name to the class that registers it with the crypto token factory. */
++    private static final Map<String, String> REGISTRATION_CLASSES;
++    static {
++        final Map<String, String> classes = new LinkedHashMap<>();
++        classes.put("org.cehsmbridge.p11v32.Pkcs11V32CryptoToken", "org.cesecore.keys.token.Pkcs11V32Registration");
++        REGISTRATION_CLASSES = Collections.unmodifiableMap(classes);
++    }
++
++    private ExternalPkcs11CryptoTokens() {
++    }
++
++    /**
++     * @param type the simple class name of a crypto token, as stored with the crypto token
++     * @return the class name of the external PKCS#11 crypto token with that simple name, or null if there is none
++     */
++    public static String getClassName(final String type) {
++        if (type != null) {
++            for (final String className : REGISTRATION_CLASSES.keySet()) {
++                if (className.substring(className.lastIndexOf('.') + 1).equals(type)) {
++                    return className;
++                }
++            }
++        }
++        return null;
++    }
++
++    /** @return true if the simple class name is that of an external PKCS#11 crypto token. */
++    public static boolean isExternalPkcs11Type(final String type) {
++        return getClassName(type) != null;
++    }
++
++    /** @return true if the class name is that of an external PKCS#11 crypto token. */
++    public static boolean isExternalPkcs11ClassName(final String className) {
++        return REGISTRATION_CLASSES.containsKey(className);
++    }
++
++    /** @return the simple class names of the external PKCS#11 crypto tokens whose class is on the class path. */
++    public static List<String> getPresentTypes() {
++        final List<String> types = new ArrayList<>();
++        for (final String className : REGISTRATION_CLASSES.keySet()) {
++            try {
++                Class.forName(className, false, ExternalPkcs11CryptoTokens.class.getClassLoader());
++                types.add(className.substring(className.lastIndexOf('.') + 1));
++            } catch (ClassNotFoundException | LinkageError e) {
++                if (log.isDebugEnabled()) {
++                    log.debug("External PKCS#11 crypto token " + className + " is not available.");
++                }
++            }
++        }
++        return types;
++    }
++
++    /**
++     * Makes the external PKCS#11 crypto tokens that are on the class path known to the crypto token factory.
++     * Does nothing for implementations that are not installed.
++     */
++    public static void registerAll() {
++        for (final Map.Entry<String, String> entry : REGISTRATION_CLASSES.entrySet()) {
++            try {
++                final Object registered = Class.forName(entry.getValue()).getMethod("register").invoke(null);
++                if (Boolean.TRUE.equals(registered)) {
++                    log.info("Registered external PKCS#11 crypto token " + entry.getKey() + ".");
++                } else {
++                    log.error("External PKCS#11 crypto token " + entry.getKey() + " could not be registered.");
++                }
++            } catch (ClassNotFoundException e) {
++                if (log.isDebugEnabled()) {
++                    log.debug("External PKCS#11 crypto token " + entry.getKey() + " is not installed.");
++                }
++            } catch (ReflectiveOperationException | LinkageError e) {
++                log.error("External PKCS#11 crypto token " + entry.getKey() + " could not be registered.", e);
++            }
++        }
++    }
++}
+diff --git a/modules/ejbca-ejb-cli/src/org/ejbca/ui/cli/cryptotoken/CryptoTokenCreateCommand.java b/modules/ejbca-ejb-cli/src/org/ejbca/ui/cli/cryptotoken/CryptoTokenCreateCommand.java
+index 6745d30610..eef5e88e86 100644
+--- a/modules/ejbca-ejb-cli/src/org/ejbca/ui/cli/cryptotoken/CryptoTokenCreateCommand.java
++++ b/modules/ejbca-ejb-cli/src/org/ejbca/ui/cli/cryptotoken/CryptoTokenCreateCommand.java
+@@ -23,6 +23,7 @@ import org.cesecore.authorization.AuthorizationDeniedException;
+ import org.cesecore.keys.token.AwsKmsAuthenticationType;
+ import org.cesecore.keys.token.CryptoTokenConstants;
+ import org.cesecore.keys.token.CryptoTokenFactory;
++import org.cesecore.keys.token.ExternalPkcs11CryptoTokens;
+ import org.cesecore.keys.token.CryptoTokenManagementSessionRemote;
+ import org.cesecore.keys.token.CryptoTokenNameInUseException;
+ import org.cesecore.keys.token.SoftCryptoToken;
+@@ -166,6 +167,9 @@ public class CryptoTokenCreateCommand extends EjbcaCliUserCommandBase {
+         appendAvailableTokenType(sb, CryptoTokenFactory.AWSKMS_NAME);
+         appendAvailableTokenType(sb, CryptoTokenFactory.FORTANIX_NAME);
+         appendAvailableTokenType(sb, CryptoTokenFactory.SECUROSYS_NAME);
++        for (final String externalType : ExternalPkcs11CryptoTokens.getPresentTypes()) {
++            sb.append(", ").append(externalType);
++        }
+         return sb.toString();
+     }
+ 
+@@ -242,9 +246,12 @@ public class CryptoTokenCreateCommand extends EjbcaCliUserCommandBase {
+             String keyBinding = parameters.get(AZUREVAULT_KEY_BINDING);
+             cryptoTokenPropertes.setProperty(CryptoTokenConstants.KEY_VAULT_USE_KEY_BINDING, useKeyBinding == null ? "false" : useKeyBinding);
+             cryptoTokenPropertes.setProperty(CryptoTokenConstants.KEY_VAULT_KEY_BINDING, keyBinding == null ? "0" : keyBinding);
+-        } else if (CryptoTokenFactory.PKCS11_SIMPLE_NAME.equals(type) || CryptoTokenFactory.JACKNJI_SIMPLE_NAME.equals(type)) {
++        } else if (CryptoTokenFactory.PKCS11_SIMPLE_NAME.equals(type) || CryptoTokenFactory.JACKNJI_SIMPLE_NAME.equals(type)
++                || ExternalPkcs11CryptoTokens.isExternalPkcs11Type(type)) {
+             if (CryptoTokenFactory.PKCS11_SIMPLE_NAME.equals(type)) {
+                 className = CryptoTokenFactory.PKCS11_NAME;
++            } else if (ExternalPkcs11CryptoTokens.isExternalPkcs11Type(type)) {
++                className = ExternalPkcs11CryptoTokens.getClassName(type);
+             } else {
+                 className = CryptoTokenFactory.JACKNJI_NAME;
+             }
+diff --git a/modules/ejbca-ejb/src/org/ejbca/core/ejb/StartupSingletonBean.java b/modules/ejbca-ejb/src/org/ejbca/core/ejb/StartupSingletonBean.java
+index c7380b4f52..2f92cffe36 100644
+--- a/modules/ejbca-ejb/src/org/ejbca/core/ejb/StartupSingletonBean.java
++++ b/modules/ejbca-ejb/src/org/ejbca/core/ejb/StartupSingletonBean.java
+@@ -58,6 +58,7 @@ import org.cesecore.config.ConfigurationHolder;
+ import org.cesecore.config.GlobalCesecoreConfiguration;
+ import org.cesecore.configuration.GlobalConfigurationSessionLocal;
+ import org.cesecore.keys.token.CryptoTokenFactory;
++import org.cesecore.keys.token.ExternalPkcs11CryptoTokens;
+ import org.cesecore.keys.token.CryptoTokenSessionLocal;
+ import org.cesecore.util.Log4jLogRedactionRedactHandler;
+ import org.ejbca.config.EjbcaConfiguration;
+@@ -302,6 +303,7 @@ public class StartupSingletonBean {
+         log.debug(">startup CryptoTokenFactory just to load those classes that are available");
+         CryptoTokenFactory.instance();
+ 
++        ExternalPkcs11CryptoTokens.registerAll();
+         warnAboutCryptoTokensWithoutImplementation();
+ 
+         authorizationSession.scheduleBackgroundRefresh();
+-- 
+2.23.0
+

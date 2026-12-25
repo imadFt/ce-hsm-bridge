@@ -1,0 +1,152 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: ce-hsm-bridge <noreply@invalid>
+Date: Sun, 13 Dec 2026 22:07:21 +0100
+Subject: [PATCH] Do not abort startup when a crypto token type has an
+ implementation
+
+Replace the edition-based startup check with a check for crypto token
+types that have no implementation class in the deployment. A token type
+whose implementation is provided by an additional library in the EAR is
+usable. Types without an implementation are reported at ERROR level and
+stay offline; startup continues.
+---
+ .../keys/token/CryptoTokenSessionLocal.java   | 10 +++----
+ .../keys/token/CryptoTokenSessionBean.java    | 27 +++++++++----------
+ .../ejbca/core/ejb/StartupSingletonBean.java  | 25 +++++++----------
+ 3 files changed, 27 insertions(+), 35 deletions(-)
+
+diff --git a/modules/cesecore-ejb-interface/src/org/cesecore/keys/token/CryptoTokenSessionLocal.java b/modules/cesecore-ejb-interface/src/org/cesecore/keys/token/CryptoTokenSessionLocal.java
+index c61094e5e2..5d20988559 100644
+--- a/modules/cesecore-ejb-interface/src/org/cesecore/keys/token/CryptoTokenSessionLocal.java
++++ b/modules/cesecore-ejb-interface/src/org/cesecore/keys/token/CryptoTokenSessionLocal.java
+@@ -49,11 +49,11 @@ public interface CryptoTokenSessionLocal extends CryptoTokenSession {
+     void flushId(Integer id);
+ 
+     /**
+-     * Checks whether the database contains any crypto tokens of a type not supported in Community Edition.
+-     * Only {@link SoftCryptoToken} and {@link NullCryptoToken} are supported in Community Edition.
+-     * Used at startup to detect HSM token types that require Enterprise Edition.
++     * Finds the crypto token types stored in the database for which no implementation class is available
++     * in this deployment. Crypto tokens of such a type cannot be instantiated and stay unusable until the
++     * library providing the implementation is added to the deployment.
+      *
+-     * @return true if at least one crypto token with a non-CE-supported type exists in the database
++     * @return the distinct token types without an available implementation, empty if all types are usable
+      */
+-    boolean hasNonCeSupportedTokenTypes();
++    List<String> getTokenTypesWithoutImplementation();
+ }
+diff --git a/modules/cesecore-ejb/src/org/cesecore/keys/token/CryptoTokenSessionBean.java b/modules/cesecore-ejb/src/org/cesecore/keys/token/CryptoTokenSessionBean.java
+index d742295cc2..53beda9f25 100644
+--- a/modules/cesecore-ejb/src/org/cesecore/keys/token/CryptoTokenSessionBean.java
++++ b/modules/cesecore-ejb/src/org/cesecore/keys/token/CryptoTokenSessionBean.java
+@@ -12,11 +12,11 @@
+  *************************************************************************/
+ package org.cesecore.keys.token;
+ 
++import java.util.ArrayList;
+ import java.util.HashMap;
+ import java.util.List;
+ import java.util.Map;
+ import java.util.Properties;
+-import java.util.Set;
+ 
+ import org.apache.commons.lang3.ArrayUtils;
+ import org.apache.commons.lang3.Strings;
+@@ -60,15 +60,6 @@ public class CryptoTokenSessionBean implements CryptoTokenSessionLocal, CryptoTo
+ 
+     private static final Logger log = Logger.getLogger(CryptoTokenSessionBean.class);
+ 
+-    /**
+-     * Simple class names of all crypto token types supported in EJBCA Community Edition.
+-     * When a new CE-supported token type is added, add its simple class name here.
+-     */
+-    private static final Set<String> CE_SUPPORTED_TOKEN_TYPES = Set.of(
+-            SoftCryptoToken.class.getSimpleName(),
+-            NullCryptoToken.class.getSimpleName()
+-    );
+-
+     @PersistenceContext(unitName = CesecoreConfiguration.PERSISTENCE_UNIT)
+     private EntityManager entityManager;
+ 
+@@ -338,11 +329,17 @@ public class CryptoTokenSessionBean implements CryptoTokenSessionLocal, CryptoTo
+ 
+     @TransactionAttribute(TransactionAttributeType.SUPPORTS)
+     @Override
+-    public boolean hasNonCeSupportedTokenTypes() {
+-        final Long count = entityManager.createQuery("SELECT COUNT(a) FROM CryptoTokenData a WHERE a.tokenType NOT IN :ceTypes", Long.class)
+-                .setParameter("ceTypes", CE_SUPPORTED_TOKEN_TYPES)
+-                .getSingleResult();
+-        return count > 0;
++    public List<String> getTokenTypesWithoutImplementation() {
++        // A crypto token type is usable when CryptoTokenFactory could load an implementation for it,
++        // whether that implementation ships with EJBCA or comes from an additional library in the EAR.
++        final List<String> tokenTypes = entityManager.createQuery("SELECT DISTINCT a.tokenType FROM CryptoTokenData a", String.class).getResultList();
++        final List<String> missing = new ArrayList<>();
++        for (final String tokenType : tokenTypes) {
++            if (tokenType != null && getClassNameForType(tokenType) == null) {
++                missing.add(tokenType);
++            }
++        }
++        return missing;
+     }
+ 
+     @TransactionAttribute(TransactionAttributeType.SUPPORTS)
+diff --git a/modules/ejbca-ejb/src/org/ejbca/core/ejb/StartupSingletonBean.java b/modules/ejbca-ejb/src/org/ejbca/core/ejb/StartupSingletonBean.java
+index c91f46404a..c7380b4f52 100644
+--- a/modules/ejbca-ejb/src/org/ejbca/core/ejb/StartupSingletonBean.java
++++ b/modules/ejbca-ejb/src/org/ejbca/core/ejb/StartupSingletonBean.java
+@@ -28,6 +28,7 @@ import java.util.Arrays;
+ import java.util.Date;
+ import java.util.Iterator;
+ import java.util.LinkedHashMap;
++import java.util.List;
+ import java.util.Map;
+ import java.util.Set;
+ import java.util.logging.LogManager;
+@@ -144,8 +145,6 @@ public class StartupSingletonBean {
+     private ScepKeyRenewalSessionLocal scepKeyRenewalSession;
+     @EJB
+     private CryptoTokenSessionLocal cryptoTokenSession;
+-    @EJB
+-    private EnterpriseEditionEjbBridgeSessionLocal enterpriseEditionEjbBridgeSession;
+ 
+     @PreDestroy
+     private void shutdown() {
+@@ -159,19 +158,15 @@ public class StartupSingletonBean {
+ 
+ 
+     /**
+-     * Verifies that no HSM crypto tokens are configured when running EJBCA Community Edition.
+-     * HSM and hardware security module support is an Enterprise Edition feature only.
+-     * If any unsupported token types are found in the database, startup is aborted.
+-     * The set of CE-supported crypto types is defined in {@code CryptoTokenSessionBean}.
+-     *
+-     * @throws IllegalStateException if running Community Edition and HSM crypto tokens are present in the database
++     * Reports crypto tokens whose implementation is not part of this deployment, for example a PKCS#11
++     * crypto token when the library providing it has not been added to the EAR. Such tokens stay offline;
++     * startup continues so that the rest of the installation remains reachable.
+      */
+-    private void checkHsmTokensNotUsedInCommunityEdition() {
+-        if (!enterpriseEditionEjbBridgeSession.isRunningEnterprise() && cryptoTokenSession.hasNonCeSupportedTokenTypes()) {
+-            final String msg = "EJBCA Community Edition does not support HSM crypto tokens. "
+-                    + "Remove all HSM crypto tokens before starting EJBCA Community Edition.";
+-            log.error(msg);
+-            throw new IllegalStateException(msg);
++    private void warnAboutCryptoTokensWithoutImplementation() {
++        final List<String> missing = cryptoTokenSession.getTokenTypesWithoutImplementation();
++        if (!missing.isEmpty()) {
++            log.error("No implementation is available for crypto tokens of type " + missing
++                    + ". These crypto tokens can not be used until the library providing them is added to the deployment.");
+         }
+     }
+ 
+@@ -307,7 +302,7 @@ public class StartupSingletonBean {
+         log.debug(">startup CryptoTokenFactory just to load those classes that are available");
+         CryptoTokenFactory.instance();
+ 
+-        checkHsmTokensNotUsedInCommunityEdition();
++        warnAboutCryptoTokensWithoutImplementation();
+ 
+         authorizationSession.scheduleBackgroundRefresh();
+         // Load CAs at startup to improve impression of speed the first time a CA is accessed, it takes a little time to load it.
