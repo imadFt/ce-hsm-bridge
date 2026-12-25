@@ -1,0 +1,5 @@
+# Files of the HSM vendor, settings and secrets: never in git.
+/hsm/
+/hsm.env
+/secrets/
+/.env

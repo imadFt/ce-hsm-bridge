@@ -1,0 +1,54 @@
+# SPDX-License-Identifier: LGPL-2.1-or-later
+# Integration test environment for the crypto tokens: CE + ce-hsm-bridge and
+# a software HSM (SoftHSM2 by default, Kryoptic with HSM_LIB).
+# Start it through the scripts in scripts/, which generate the secret files first.
+name: ce-hsm-bridge-it
+
+services:
+  hsm-init:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+      target: hsm-tools
+    command: ["/usr/local/bin/hsm-init.sh"]
+    environment:
+      HSM_TOKEN_LABEL: ${HSM_TOKEN_LABEL:-ce-hsm-bridge-it}
+      HSM_EXTRA_TOKEN_LABELS: ${HSM_EXTRA_TOKEN_LABELS:-}
+      HSM_LIB: ${HSM_LIB:-/usr/lib64/pkcs11/libsofthsm2.so}
+      HSM_SO_PIN_FILE: /run/secrets/hsm_so_pin
+      HSM_USER_PIN_FILE: /run/secrets/hsm_user_pin
+    secrets:
+      - hsm_so_pin
+      - hsm_user_pin
+    volumes:
+      - hsm-tokens:/var/lib/softhsm/tokens
+      - kryoptic-tokens:/var/lib/kryoptic
+
+  ejbca:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+      target: patched
+    depends_on:
+      hsm-init:
+        condition: service_completed_successfully
+    environment:
+      TLS_SETUP_ENABLED: "simple"
+      LOG_LEVEL_APP: INFO
+    volumes:
+      - hsm-tokens:/var/lib/softhsm/tokens
+      - kryoptic-tokens:/var/lib/kryoptic
+      - ejbca-data:/mnt/persistent
+    ports:
+      - "127.0.0.1:${EJBCA_HTTP_PORT:-18080}:8080"
+
+secrets:
+  hsm_so_pin:
+    file: ${SECRETS_DIR:?run through scripts/it-pkcs11.sh}/hsm_so_pin
+  hsm_user_pin:
+    file: ${SECRETS_DIR:?run through scripts/it-pkcs11.sh}/hsm_user_pin
+
+volumes:
+  hsm-tokens:
+  kryoptic-tokens:
+  ejbca-data:

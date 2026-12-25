@@ -1,0 +1,35 @@
+# syntax=docker/dockerfile:1
+# SPDX-License-Identifier: LGPL-2.1-or-later
+# The same image as the target "bridge" of docker/Dockerfile, without compiling:
+# it adds the files of prebuilt/, which only a release archive has, to the
+# official image. Made by scripts/release.sh.
+#
+#   docker build -f docker/Dockerfile.release -t ce-hsm-bridge:9.6.3 .
+
+# The compiled classes only fit this version of CE.
+ARG CE_IMAGE=keyfactor/ejbca-ce:9.6.3
+FROM ${CE_IMAGE} AS ce-official
+
+FROM eclipse-temurin:17-jdk AS build
+# Same path as in the official image: some of its files are absolute links.
+ARG DIST=/opt/keyfactor/ejbca/dist
+COPY --from=ce-official ${DIST} ${DIST}
+COPY prebuilt/ /prebuilt/
+# prebuilt/classes/<archive>/ has the entries to replace in <archive>.
+RUN set -e; cd /prebuilt/classes; mkdir -p /out; \
+    find . -type d \( -name '*.jar' -o -name '*.war' \) | sed 's#^\./##' > /tmp/archives; \
+    test -s /tmp/archives; \
+    while read -r archive; do \
+        mkdir -p "/out/$(dirname "$archive")"; \
+        cp -L "$DIST/$archive" "/out/$archive"; \
+        (cd "$archive" && jar uf "/out/$archive" .); \
+    done < /tmp/archives; \
+    cp /prebuilt/jars/*.jar /out/ejbca.ear/lib/; \
+    chmod -R a+rX,g+w /out
+
+FROM ${CE_IMAGE}
+USER 0
+COPY --from=build /out/ /opt/keyfactor/ejbca/dist/
+COPY docker/ejbca-tty.sh /opt/keyfactor/bin/ejbca-tty.sh
+COPY LICENSE NOTICE /licenses/ce-hsm-bridge/
+USER 10001

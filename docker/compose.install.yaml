@@ -1,0 +1,52 @@
+# SPDX-License-Identifier: LGPL-2.1-or-later
+# Test of examples/install, the files that an administrator starts from: the
+# same services, with a software HSM in the role of the vendor's library. The
+# library is handed over from outside, as files in HSM_CLIENT_DIR; the
+# ce-hsm-bridge image does not contain it.
+# Start it through scripts/suite.sh --stage install.
+name: ce-hsm-bridge-install
+
+services:
+  hsm-init:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+      target: hsm-tools
+    command: ["/usr/local/bin/hsm-init.sh"]
+    environment:
+      HSM_TOKEN_LABEL: ${HSM_TOKEN_LABEL:?run through scripts/suite.sh}
+      HSM_EXTRA_TOKEN_LABELS: ${HSM_EXTRA_TOKEN_LABELS:-}
+      HSM_SO_PIN_FILE: /run/secrets/hsm_so_pin
+      HSM_USER_PIN_FILE: /run/secrets/hsm_user_pin
+    secrets: [hsm_so_pin, hsm_user_pin]
+    volumes:
+      - hsm-tokens:/var/lib/softhsm/tokens
+
+  db:
+    extends:
+      file: ../examples/install/compose.yaml
+      service: db
+
+  ejbca:
+    extends:
+      file: ../examples/install/compose.yaml
+      service: ejbca
+    depends_on:
+      hsm-init:
+        condition: service_completed_successfully
+    volumes:
+      # In the role of the HSM itself.
+      - hsm-tokens:/var/lib/softhsm/tokens
+
+secrets:
+  hsm_so_pin:
+    file: ${SECRETS_DIR:?run through scripts/suite.sh}/hsm_so_pin
+  hsm_user_pin:
+    file: ${SECRETS_DIR:?run through scripts/suite.sh}/hsm_user_pin
+  db_password:
+    file: ${SECRETS_DIR:?run through scripts/suite.sh}/db_password
+
+volumes:
+  hsm-tokens:
+  db-data:
+  ejbca-data:

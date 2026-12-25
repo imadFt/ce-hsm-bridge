@@ -1,0 +1,55 @@
+# SPDX-License-Identifier: LGPL-2.1-or-later
+# Test environment with a simulated smart card instead of a software HSM:
+# CE + ce-hsm-bridge reach, through OpenSC and PC/SC, a Java Card simulator
+# (jCardSim) that runs IsoApplet. The path is the one a real card or USB token
+# takes; only the card itself is simulated.
+# Start it through scripts/suite.sh --stage card, which generates the secrets first.
+name: ce-hsm-bridge-card
+
+services:
+  card-sim:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+      target: card-sim
+    environment:
+      CARD_PIN_FILE: /run/secrets/hsm_user_pin
+      CARD_PUK_FILE: /run/secrets/hsm_so_pin
+    secrets:
+      - hsm_so_pin
+      - hsm_user_pin
+    volumes:
+      - pcscd:/run/pcscd
+    healthcheck:
+      test: ["CMD", "test", "-f", "/run/pcscd/ready"]
+      interval: 3s
+      timeout: 3s
+      retries: 60
+
+  ejbca:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+      target: patched-card
+    depends_on:
+      card-sim:
+        condition: service_healthy
+    environment:
+      TLS_SETUP_ENABLED: "simple"
+      LOG_LEVEL_APP: INFO
+    volumes:
+      # The socket of pcscd: the CA is a PC/SC client of the card-sim container.
+      - pcscd:/run/pcscd
+      - ejbca-data:/mnt/persistent
+    ports:
+      - "127.0.0.1:${EJBCA_HTTP_PORT:-18080}:8080"
+
+secrets:
+  hsm_so_pin:
+    file: ${SECRETS_DIR:?run through scripts/suite.sh}/hsm_so_pin
+  hsm_user_pin:
+    file: ${SECRETS_DIR:?run through scripts/suite.sh}/hsm_user_pin
+
+volumes:
+  pcscd:
+  ejbca-data:

@@ -1,0 +1,4 @@
+# SPDX-License-Identifier: LGPL-2.1-or-later
+# p11-kit module of the CA zone: the tokens of the HSM zone, through its socket.
+# The CA uses /usr/lib64/p11-kit-proxy.so as its PKCS#11 library.
+remote: unix:path=/run/p11-kit/hsm.sock

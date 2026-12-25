@@ -1,0 +1,48 @@
+# SPDX-License-Identifier: LGPL-2.1-or-later
+# Demo environment: CE + ce-hsm-bridge + a software HSM (SoftHSM2). Not for production.
+# Start it through scripts/demo.sh, which generates the secret files first.
+name: ce-hsm-bridge-demo
+
+services:
+  hsm-init:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+      target: hsm-tools
+    command: ["/usr/local/bin/hsm-init.sh"]
+    environment:
+      HSM_TOKEN_LABEL: ${HSM_TOKEN_LABEL:-ce-hsm-bridge-demo}
+      HSM_SO_PIN_FILE: /run/secrets/hsm_so_pin
+      HSM_USER_PIN_FILE: /run/secrets/hsm_user_pin
+    secrets:
+      - hsm_so_pin
+      - hsm_user_pin
+    volumes:
+      - hsm-tokens:/var/lib/softhsm/tokens
+
+  ejbca:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+      target: patched
+    depends_on:
+      hsm-init:
+        condition: service_completed_successfully
+    environment:
+      TLS_SETUP_ENABLED: "simple"
+      LOG_LEVEL_APP: INFO
+    volumes:
+      - hsm-tokens:/var/lib/softhsm/tokens
+      - ejbca-data:/mnt/persistent
+    ports:
+      - "127.0.0.1:${EJBCA_HTTP_PORT:-18080}:8080"
+
+secrets:
+  hsm_so_pin:
+    file: ${SECRETS_DIR:?run through scripts/demo.sh}/hsm_so_pin
+  hsm_user_pin:
+    file: ${SECRETS_DIR:?run through scripts/demo.sh}/hsm_user_pin
+
+volumes:
+  hsm-tokens:
+  ejbca-data:

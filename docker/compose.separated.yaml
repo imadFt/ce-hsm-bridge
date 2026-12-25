@@ -1,0 +1,71 @@
+# SPDX-License-Identifier: LGPL-2.1-or-later
+# Separated environment: the software HSM in its own zone, the CA in another.
+# They share only a socket; the token files and the SO PIN stay in the HSM zone.
+# Start it with scripts/separated.sh, which generates the PIN files first.
+name: ce-hsm-bridge-separated
+
+services:
+  # HSM zone, once: creates the tokens, one per role.
+  hsm-init:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+      target: hsm-server
+    entrypoint: ["/usr/local/bin/hsm-init.sh"]
+    environment:
+      HSM_TOKEN_LABEL: root-ca
+      HSM_EXTRA_TOKEN_LABELS: issuing-ca ocsp
+      HSM_SO_PIN_FILE: /run/secrets/hsm_so_pin
+      HSM_USER_PIN_FILE: /run/secrets/hsm_user_pin
+    secrets: [hsm_so_pin, hsm_user_pin]
+    volumes:
+      - hsm-tokens:/var/lib/softhsm/tokens
+    network_mode: none
+
+  # HSM zone: serves the tokens. No network, no PIN.
+  hsm:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+      target: hsm-server
+    depends_on:
+      hsm-init:
+        condition: service_completed_successfully
+    environment:
+      HSM_SERVED_TOKENS: ${HSM_SERVED_TOKENS:-root-ca issuing-ca ocsp}
+    volumes:
+      - hsm-tokens:/var/lib/softhsm/tokens
+      - hsm-socket:/run/p11-kit
+    network_mode: none
+    restart: unless-stopped
+
+  # CA zone: no token files, only the socket.
+  ejbca:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+      target: patched-remote
+    depends_on:
+      hsm:
+        condition: service_started
+    environment:
+      TLS_SETUP_ENABLED: "simple"
+      LOG_LEVEL_APP: INFO
+    volumes:
+      - hsm-socket:/run/p11-kit
+      - ./p11-kit-remote.module:/etc/pkcs11/modules/hsm.module:ro
+      - ejbca-data:/mnt/persistent
+    ports:
+      - "127.0.0.1:${EJBCA_HTTP_PORT:-18080}:8080"
+      - "127.0.0.1:${EJBCA_HTTPS_PORT:-18443}:8443"
+
+secrets:
+  hsm_so_pin:
+    file: ${SECRETS_DIR:?run through scripts/separated.sh}/hsm_so_pin
+  hsm_user_pin:
+    file: ${SECRETS_DIR:?run through scripts/separated.sh}/hsm_user_pin
+
+volumes:
+  hsm-tokens:
+  hsm-socket:
+  ejbca-data:

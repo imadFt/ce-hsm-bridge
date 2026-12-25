@@ -1,0 +1,82 @@
+# SPDX-License-Identifier: LGPL-2.1-or-later
+# Migration test environment: one database, one software HSM, and the CA in
+# one of two builds that are never up at the same time.
+#   EJBCA_TARGET=legacy   an official CE image that still has PKCS#11
+#   EJBCA_TARGET=patched  the same build as the other tests (CE + ce-hsm-bridge)
+# Start it through scripts/it-migration.sh, which generates the secrets first.
+name: ce-hsm-bridge-migration
+
+services:
+  db:
+    # MARIADB_IMAGE lets the test suite pin the image of another platform by digest.
+    image: ${MARIADB_IMAGE:-mariadb:11.4}
+    environment:
+      MARIADB_DATABASE: ejbca
+      MARIADB_USER: ejbca
+      MARIADB_PASSWORD_FILE: /run/secrets/db_password
+      MARIADB_ROOT_PASSWORD_FILE: /run/secrets/db_root_password
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
+    secrets:
+      - db_password
+      - db_root_password
+    volumes:
+      - db-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  hsm-init:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+      target: hsm-tools
+    command: ["/usr/local/bin/hsm-init.sh"]
+    environment:
+      HSM_TOKEN_LABEL: ${HSM_TOKEN_LABEL:-ce-hsm-bridge-it}
+      HSM_EXTRA_TOKEN_LABELS: ${HSM_EXTRA_TOKEN_LABELS:-}
+      HSM_SO_PIN_FILE: /run/secrets/hsm_so_pin
+      HSM_USER_PIN_FILE: /run/secrets/hsm_user_pin
+    secrets:
+      - hsm_so_pin
+      - hsm_user_pin
+    volumes:
+      - hsm-tokens:/var/lib/softhsm/tokens
+
+  ejbca:
+    image: ce-hsm-bridge-migration-${EJBCA_TARGET:?set EJBCA_TARGET to legacy or patched}
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+      target: ${EJBCA_TARGET}
+    depends_on:
+      db:
+        condition: service_healthy
+      hsm-init:
+        condition: service_completed_successfully
+    environment:
+      TLS_SETUP_ENABLED: "simple"
+      LOG_LEVEL_APP: INFO
+      DATABASE_JDBC_URL: jdbc:mariadb://db:3306/ejbca?characterEncoding=UTF-8
+      DATABASE_USER: ejbca
+      # The CE image takes the database password from the environment only.
+      DATABASE_PASSWORD: ${DB_PASSWORD:?run through scripts/it-migration.sh}
+    volumes:
+      - hsm-tokens:/var/lib/softhsm/tokens
+    ports:
+      - "127.0.0.1:${EJBCA_HTTP_PORT:-18081}:8080"
+
+secrets:
+  hsm_so_pin:
+    file: ${SECRETS_DIR:?run through scripts/it-migration.sh}/hsm_so_pin
+  hsm_user_pin:
+    file: ${SECRETS_DIR:?run through scripts/it-migration.sh}/hsm_user_pin
+  db_password:
+    file: ${SECRETS_DIR:?run through scripts/it-migration.sh}/db_password
+  db_root_password:
+    file: ${SECRETS_DIR:?run through scripts/it-migration.sh}/db_root_password
+
+volumes:
+  hsm-tokens:
+  db-data:

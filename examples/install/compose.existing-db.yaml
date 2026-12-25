@@ -1,0 +1,24 @@
+# SPDX-License-Identifier: LGPL-2.1-or-later
+# The same CA as compose.yaml, on a database that already exists: for a
+# migration (docs/migration.md). It starts no database of its own.
+#
+#   docker compose -f compose.existing-db.yaml up -d --build
+#
+# In addition to the settings of compose.yaml:
+#   DB_JDBC_URL   for example jdbc:mariadb://db.example.org:3306/ejbca?characterEncoding=UTF-8
+#   DB_USER       user of that database
+#   DB_PASSWORD   exported from a file, never in .env
+name: ce-hsm-bridge
+
+services:
+  ejbca:
+    extends:
+      file: compose.yaml
+      service: ejbca
+    depends_on: !reset {}
+    environment:
+      DATABASE_JDBC_URL: ${DB_JDBC_URL:?the JDBC address of the existing database}
+      DATABASE_USER: ${DB_USER:?the user of the existing database}
+
+volumes:
+  ejbca-data:
