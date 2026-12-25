@@ -124,9 +124,10 @@ library of your vendor.
 
 ## Tests and limits
 
-The test suite runs each algorithm through keys, root and subordinate CA, issuance, revocation, CRL, OCSP and renewal. It also covers
-migration, load and HSM failures. The unit tests and the quick level run on
-every push, on native x86-64 and arm64. See [the test suite](docs/testing.md).
+The test suite runs each algorithm through keys, root and subordinate CA,
+issuance, revocation, CRL, OCSP and renewal. It also covers migration, load and
+HSM failures. It runs before each release, on x86-64 and arm64. See
+[the test suite](docs/testing.md).
 
 No hardware HSM was tested. The PKCS#11 3.2 token only signs, so it cannot be
 used for key recovery, and encryption keys were not tested with the classic

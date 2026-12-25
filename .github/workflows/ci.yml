@@ -1,12 +1,17 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
 #
-# Every push and pull request: the unit tests of the PKCS#11 3.2 token and the
-# quick level of the test suite, on native x86-64 and native arm64.
+# The short checks, on every push to main and every pull request that changes
+# more than the documentation: the unit tests, the demo, and the life of one CA
+# on the classic token. The test suite runs from suite.yml and full.yml.
 name: CI
 
 on:
   push:
+    branches: [main]
+    paths-ignore: ['**.md', 'docs/**']
   pull_request:
+    paths-ignore: ['**.md', 'docs/**']
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -28,7 +33,7 @@ jobs:
       matrix:
         runner: [ubuntu-24.04, ubuntu-24.04-arm]
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 90
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - name: CE source tree (only its lib/ directory is read)
@@ -36,34 +41,30 @@ jobs:
       - name: Unit tests against SoftHSM2
         run: CE_HOME="$RUNNER_TEMP/ejbca-ce" scripts/test-p11v32.sh
 
-  suite:
-    name: Suite, quick level (${{ matrix.runner }})
+  demo:
+    name: Demo (${{ matrix.runner }})
     strategy:
       fail-fast: false
       matrix:
         runner: [ubuntu-24.04, ubuntu-24.04-arm]
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 300
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/openssl
-      - name: Architecture
-        run: uname -m && docker version --format '{{.Server.Arch}}' && docker compose version
-      - name: Test suite
-        run: scripts/suite.sh --quick
-      - name: Report
-        if: always()
-        run: cat .work/suite-results/latest/report.md >> "$GITHUB_STEP_SUMMARY" || true
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: suite-quick-${{ matrix.runner }}
-          # Reports and logs only: the work directories hold the throwaway
-          # private keys of the test end entities.
-          path: |
-            .work/suite-results/*/report.md
-            .work/suite-results/*/junit.xml
-            .work/suite-results/*/results.tsv
-            .work/suite-results/*/run-info.txt
-            .work/suite-results/*/logs/
-          if-no-files-found: warn
+      - name: Demo (PKCS#11 3.2 token, ECDSA and ML-DSA)
+        run: scripts/demo.sh
+
+  classic:
+    name: Classic token (${{ matrix.runner }})
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/openssl
+      - name: Life of an ECDSA CA
+        run: scripts/suite.sh --stage softhsm --filter 'classic-lifecycle/EcP256$'

@@ -1,0 +1,52 @@
+# SPDX-License-Identifier: LGPL-2.1-or-later
+#
+# The quick level of the test suite, on request: before a release, or after a
+# change that the short checks of ci.yml do not cover. One job per stage, so
+# that the stages run at the same time.
+name: Test suite
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  OPENSSL_TAG: openssl-3.5.10
+  OPENSSL_COMMIT: 938b2b47eb2a7c2d12fd0f23aa14b560249883ca
+
+jobs:
+  stage:
+    name: ${{ matrix.stage }} (${{ matrix.runner }})
+    strategy:
+      fail-fast: false
+      matrix:
+        stage: [softhsm, kryoptic, bouncyhsm, nethsm, card, migration, pgmigration, resilience, regression, separated, install]
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+        exclude:
+          # NetHSM comes as an x86-64 image only.
+          - stage: nethsm
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/openssl
+      - name: Test suite, one stage
+        run: scripts/suite.sh --quick --stage "${{ matrix.stage }}"
+      - name: Report
+        if: always()
+        run: cat .work/suite-results/latest/report.md >> "$GITHUB_STEP_SUMMARY" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: suite-quick-${{ matrix.stage }}-${{ matrix.runner }}
+          # Reports and logs only: the work directories hold the throwaway
+          # private keys of the test end entities.
+          path: |
+            .work/suite-results/*/report.md
+            .work/suite-results/*/junit.xml
+            .work/suite-results/*/results.tsv
+            .work/suite-results/*/run-info.txt
+            .work/suite-results/*/logs/
+          if-no-files-found: warn

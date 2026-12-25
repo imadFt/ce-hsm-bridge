@@ -58,8 +58,13 @@ runs them too.
 
 ## Continuous integration
 
-Every push runs the unit tests and the quick level on native x86-64 and arm64.
-The whole matrix runs once a week on native x86-64. The results are in the
+| Workflow | When | What |
+|---|---|---|
+| CI | Each push to `main` and each pull request, except for documentation | Unit tests, the demo, the life of one CA on the classic token |
+| Test suite | On request, before a release | The quick level, one job per stage |
+| Full suite | Each week, or on request | The whole matrix |
+
+The first two run on native x86-64 and arm64, the third on x86-64. The results are in the
 [Actions tab](https://github.com/imadFt/ce-hsm-bridge/actions).
 
 ## Behaviors of CE worth knowing
