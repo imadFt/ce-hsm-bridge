@@ -251,3 +251,73 @@ RUN printf '\n%s\n%s\n' \
         'cryptotoken.p11.lib.84.file=/usr/lib64/p11-kit-proxy.so' \
         >> /opt/keyfactor/ejbca/conf/web.properties
 USER 10001
+
+# ---------------------------------------------------------------------------
+# Bouncy HSM: a third independent software implementation of PKCS#11 3.2 (C#,
+# on Bouncy Castle), with ML-DSA and SLH-DSA. BSD 3-Clause License. It is a
+# server; the PKCS#11 library is a small client that talks to it over TCP, as
+# with a network HSM. The library is built here: the released ones are for
+# x86-64 only. The server is .NET byte code and runs on any architecture.
+FROM almalinux:9 AS bouncyhsm-lib
+ARG BOUNCYHSM_COMMIT=705b64d7e23ed70b7c0e9c81d3a56c90a4669aec
+RUN dnf install -y -q git gcc make && dnf clean all
+RUN git init -q /src/bouncyhsm && cd /src/bouncyhsm \
+ && git fetch -q --depth 1 https://github.com/harrison314/BouncyHsm.git ${BOUNCYHSM_COMMIT} && git checkout -q FETCH_HEAD \
+ && cd build_linux && make -s build CC=gcc ARCH_FLAGS= LIBNAME=libbouncyhsm.so \
+ && mkdir -p /out && cp libbouncyhsm.so /out/
+
+FROM almalinux:9 AS bouncyhsm-app
+ARG BOUNCYHSM_VERSION=2.4.0
+ARG BOUNCYHSM_SHA256=24317bae53ed3963b0479afb2af1f5f98c58be844232bd07f6a11cffbfca6310
+RUN dnf install -y -q unzip && dnf clean all
+RUN curl -fsSL -o /tmp/app.zip https://github.com/harrison314/BouncyHsm/releases/download/v${BOUNCYHSM_VERSION}/BouncyHsm.zip \
+ && echo "${BOUNCYHSM_SHA256}  /tmp/app.zip" | sha256sum -c - && unzip -q /tmp/app.zip -d /app && rm /tmp/app.zip
+
+FROM mcr.microsoft.com/dotnet/aspnet:10.0@sha256:482bca7e7729e4a3231f67968b91a9ae167943e8d9f1c9b3e8f4ec0216c3afeb AS bouncyhsm-server
+COPY --from=bouncyhsm-app /app /app
+WORKDIR /app
+RUN mkdir -p /var/BouncyHsm && chown "$APP_UID" /var/BouncyHsm
+ENV ASPNETCORE_ENVIRONMENT=Docker ASPNETCORE_URLS=http://+:8080
+USER $APP_UID
+ENTRYPOINT ["dotnet", "BouncyHsm.dll"]
+
+FROM hsm-tools AS hsm-tools-bouncyhsm
+COPY --from=bouncyhsm-lib /out/libbouncyhsm.so /usr/lib64/pkcs11/libbouncyhsm.so
+COPY docker/bouncyhsm-init.sh /usr/local/bin/bouncyhsm-init.sh
+
+FROM bridge AS patched-bouncyhsm
+USER 0
+COPY --from=bouncyhsm-lib /out/libbouncyhsm.so /usr/lib64/pkcs11/libbouncyhsm.so
+# For the administration pages, as in patched-remote.
+RUN printf '\n%s\n%s\n' 'cryptotoken.p11.lib.84.name=Bouncy HSM' 'cryptotoken.p11.lib.84.file=/usr/lib64/pkcs11/libbouncyhsm.so' \
+        >> /opt/keyfactor/ejbca/conf/web.properties
+USER 10001
+
+# ---------------------------------------------------------------------------
+# NetHSM of Nitrokey: the software of a network HSM that is on sale, run by its
+# makers' test image (see docker/compose.nethsm.yaml). Its PKCS#11 module is a
+# client that talks to it over HTTPS. Apache License 2.0 or MIT. Classic
+# algorithms only.
+FROM almalinux:9 AS nethsm-lib
+ARG NETHSM_PKCS11_VERSION=3.0.1
+ARG NETHSM_PKCS11_SHA256_AARCH64=d9742b158c071f196104cfb9d42cbdf6d7f73c28ed1b04b477b20cc449e00d3a
+ARG NETHSM_PKCS11_SHA256_X86_64=79e799a50080b24be3171d14e3db5c4e8a054215e16ec388cbcdd27a84fbe491
+RUN case "$(uname -m)" in aarch64) sum=$NETHSM_PKCS11_SHA256_AARCH64 ;; x86_64) sum=$NETHSM_PKCS11_SHA256_X86_64 ;; esac \
+ && mkdir -p /out && curl -fsSL -o /out/libnethsm_pkcs11.so \
+      "https://github.com/Nitrokey/nethsm-pkcs11/releases/download/v${NETHSM_PKCS11_VERSION}/nethsm-pkcs11-v${NETHSM_PKCS11_VERSION}-$(uname -m)-linux-glibc.so" \
+ && echo "$sum  /out/libnethsm_pkcs11.so" | sha256sum -c - && chmod 755 /out/libnethsm_pkcs11.so
+
+FROM hsm-tools AS hsm-tools-nethsm
+USER 0
+COPY --from=nethsm-lib /out/libnethsm_pkcs11.so /usr/lib64/pkcs11/libnethsm_pkcs11.so
+COPY docker/nethsm-init.sh /usr/local/bin/nethsm-init.sh
+RUN mkdir -p /etc/nitrokey && chown 10001:0 /etc/nitrokey
+USER 10001:0
+
+FROM bridge AS patched-nethsm
+USER 0
+COPY --from=nethsm-lib /out/libnethsm_pkcs11.so /usr/lib64/pkcs11/libnethsm_pkcs11.so
+# For the administration pages, as in patched-remote.
+RUN printf '\n%s\n%s\n' 'cryptotoken.p11.lib.84.name=NetHSM' 'cryptotoken.p11.lib.84.file=/usr/lib64/pkcs11/libnethsm_pkcs11.so' \
+        >> /opt/keyfactor/ejbca/conf/web.properties
+USER 10001

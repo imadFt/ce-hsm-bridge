@@ -1,0 +1,65 @@
+# SPDX-License-Identifier: LGPL-2.1-or-later
+# Integration test environment with Bouncy HSM, a simulator that runs as a
+# server of its own, as a network HSM does. Used by scripts/suite.sh, which
+# generates the secret files first.
+name: ce-hsm-bridge-bouncyhsm
+
+services:
+  hsm:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+      target: bouncyhsm-server
+    environment:
+      # Java stores the serial number of a certificate without the DER encoding
+      # that PKCS#11 asks for. Bouncy HSM refuses that by default, and the
+      # classic token (Java's own PKCS#11 provider) could not store a key.
+      BOUNCYHSM_BADHSM_LEVEL: "1"
+    volumes:
+      - hsm-data:/var/BouncyHsm
+
+  hsm-init:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+      target: hsm-tools-bouncyhsm
+    depends_on:
+      - hsm
+    command: ["/usr/local/bin/bouncyhsm-init.sh"]
+    environment:
+      BOUNCYHSM_URL: http://hsm:8080
+      BOUNCY_HSM_CFG_STRING: "Server=hsm; Port=8765;"
+      HSM_TOKEN_LABEL: ${HSM_TOKEN_LABEL:-ce-hsm-bridge-it}
+      HSM_EXTRA_TOKEN_LABELS: ${HSM_EXTRA_TOKEN_LABELS:-}
+      HSM_SO_PIN_FILE: /run/secrets/hsm_so_pin
+      HSM_USER_PIN_FILE: /run/secrets/hsm_user_pin
+    secrets:
+      - hsm_so_pin
+      - hsm_user_pin
+
+  ejbca:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+      target: patched-bouncyhsm
+    depends_on:
+      hsm-init:
+        condition: service_completed_successfully
+    environment:
+      BOUNCY_HSM_CFG_STRING: "Server=hsm; Port=8765;"
+      TLS_SETUP_ENABLED: "simple"
+      LOG_LEVEL_APP: INFO
+    volumes:
+      - ejbca-data:/mnt/persistent
+    ports:
+      - "127.0.0.1:${EJBCA_HTTP_PORT:-18080}:8080"
+
+secrets:
+  hsm_so_pin:
+    file: ${SECRETS_DIR:?run through scripts/suite.sh}/hsm_so_pin
+  hsm_user_pin:
+    file: ${SECRETS_DIR:?run through scripts/suite.sh}/hsm_user_pin
+
+volumes:
+  hsm-data:
+  ejbca-data:

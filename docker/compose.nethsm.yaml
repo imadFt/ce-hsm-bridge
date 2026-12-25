@@ -1,0 +1,64 @@
+# SPDX-License-Identifier: LGPL-2.1-or-later
+# Integration test environment with the test image of Nitrokey's NetHSM. Used
+# by scripts/suite.sh, which generates the secret files first.
+name: ce-hsm-bridge-nethsm
+
+services:
+  hsm:
+    # The tag "testing" of 9 December 2026: NetHSM 5.1.
+    image: nitrokey/nethsm@sha256:bec52964ca1e33efd16296c69e68ca1b2f8dbf58b8baa8aafb751416268ded90
+    platform: linux/amd64
+    entrypoint: ["/bin/sh", "/nethsm-start.sh"]
+    volumes:
+      - ./nethsm-start.sh:/nethsm-start.sh:ro
+      - hsm-data:/data
+
+  hsm-init:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+      target: hsm-tools-nethsm
+    depends_on:
+      - hsm
+    command: ["/usr/local/bin/nethsm-init.sh"]
+    environment:
+      NETHSM_URL: https://hsm:8443/api/v1
+      P11NETHSM_CONFIG_FILE: /etc/nitrokey/p11nethsm.conf
+      HSM_TOKEN_LABEL: ${HSM_TOKEN_LABEL:-ce-hsm-bridge-it}
+      HSM_EXTRA_TOKEN_LABELS: ${HSM_EXTRA_TOKEN_LABELS:-}
+      HSM_SO_PIN_FILE: /run/secrets/hsm_so_pin
+      HSM_USER_PIN_FILE: /run/secrets/hsm_user_pin
+    secrets:
+      - hsm_so_pin
+      - hsm_user_pin
+    volumes:
+      - hsm-client:/etc/nitrokey
+
+  ejbca:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+      target: patched-nethsm
+    depends_on:
+      hsm-init:
+        condition: service_completed_successfully
+    environment:
+      P11NETHSM_CONFIG_FILE: /etc/nitrokey/p11nethsm.conf
+      TLS_SETUP_ENABLED: "simple"
+      LOG_LEVEL_APP: INFO
+    volumes:
+      - hsm-client:/etc/nitrokey:ro
+      - ejbca-data:/mnt/persistent
+    ports:
+      - "127.0.0.1:${EJBCA_HTTP_PORT:-18080}:8080"
+
+secrets:
+  hsm_so_pin:
+    file: ${SECRETS_DIR:?run through scripts/suite.sh}/hsm_so_pin
+  hsm_user_pin:
+    file: ${SECRETS_DIR:?run through scripts/suite.sh}/hsm_user_pin
+
+volumes:
+  hsm-data:
+  hsm-client:
+  ejbca-data:
