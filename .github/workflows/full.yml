@@ -22,7 +22,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        stage: [softhsm, kryoptic, card, migration, pgmigration, resilience, regression, separated, install]
+        stage: [softhsm, kryoptic, bouncyhsm, nethsm, card, migration, pgmigration, resilience, regression, separated, install]
     runs-on: ubuntu-24.04
     timeout-minutes: 350
     steps:

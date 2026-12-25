@@ -91,10 +91,12 @@ token_activation_case() {
 # key_attributes_case <slot label> <minimum number of keys>
 #   every private key object of the slot was generated in the HSM and cannot leave it.
 key_attributes_case() {
-    local keys locked
+    local keys locked expected="always sensitive, never extractable, local"
+    # The module of NetHSM does not answer for CKA_LOCAL.
+    [[ "${HSM_STAGE:-}" == "nethsm" ]] && expected="always sensitive, never extractable"
     hsm_private_keys "$1" "$CASE_DIR/objects.txt"
     keys="$(grep -c "Private Key Object" "$CASE_DIR/objects.txt" || true)"
-    locked="$(grep -c "always sensitive, never extractable, local" "$CASE_DIR/objects.txt" || true)"
+    locked="$(grep -c "$expected" "$CASE_DIR/objects.txt" || true)"
     echo "private keys in the HSM slot $1: $keys, generated on board and never extractable: $locked"
     [[ "$keys" -ge "$2" ]] || fail "expected at least $2 private keys, found $keys"
     [[ "$keys" -eq "$locked" ]] || fail "$((keys - locked)) private keys are extractable or were not generated in the HSM"
@@ -132,22 +134,18 @@ restart_case() {
 #   administrator can remove it.
 refused_keygen_case() {
     local token="$1" label="$2" alias="$3Root0001" keyspec="$4" expected="$5" before left=0
-    case "$keyspec" in MLDSA*-*) left=1 ;; esac
+    case "$keyspec" in MLDSA*-*) [[ "${HSM_STAGE:-}" == "nethsm" ]] || left=1; alias="$alias-COMPOSITE" ;; esac
     before="$(hsm_private_key_count "$label")"
-    if [[ "$left" -eq 1 ]]; then
-        cli_text cryptotoken generatekey --token "$token" --alias "$alias-COMPOSITE" --keyspec "$keyspec" | tee "$CASE_DIR/refused.txt" || true
-    else
-        cli_text cryptotoken generatekey --token "$token" --alias "$alias" --keyspec "$keyspec" | tee "$CASE_DIR/refused.txt" || true
-    fi
+    cli_text cryptotoken generatekey --token "$token" --alias "$alias" --keyspec "$keyspec" | tee "$CASE_DIR/refused.txt" || true
     grep -q "Key pair generated successfully" "$CASE_DIR/refused.txt" \
         && fail "$keyspec is now accepted: remove it from KNOWN_REFUSALS"
     grep -q -- "$expected" "$CASE_DIR/refused.txt" || fail "refused, but not with '$expected'"
     [[ "$(hsm_private_key_count "$label")" -eq $((before + left)) ]] \
         || fail "after the refusal the HSM holds $(hsm_private_key_count "$label") private keys, expected $((before + left))"
     if [[ "$left" -eq 1 ]]; then
-        grep -q -- "$alias-COMPQ" "$CASE_DIR/objects.txt" || fail "the key left behind is not $alias-COMPQ"
-        log "CE left the first component, $alias-COMPQ: removing it"
-        cli cryptotoken removekey --token "$token" --alias "$alias-COMPQ"
+        grep -q -- "${alias%-COMPOSITE}-COMPQ" "$CASE_DIR/objects.txt" || fail "the key left behind is not ${alias%-COMPOSITE}-COMPQ"
+        log "CE left the first component, ${alias%-COMPOSITE}-COMPQ: removing it"
+        cli cryptotoken removekey --token "$token" --alias "${alias%-COMPOSITE}-COMPQ"
         [[ "$(hsm_private_key_count "$label")" -eq "$before" ]] || fail "the component key could not be removed"
     fi
     log "$keyspec refused as expected: $(grep -- "$expected" "$CASE_DIR/refused.txt" | head -1)"

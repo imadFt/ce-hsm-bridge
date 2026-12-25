@@ -53,7 +53,7 @@ for file in "$ROOT"/scripts/suite/stage-*.sh; do
     source "$file"
 done
 # The stages, in the order they run. Each has stage_<name>_env and stage_<name>_cases.
-STAGES=(softhsm kryoptic card migration pgmigration resilience regression separated install)
+STAGES=(softhsm kryoptic bouncyhsm nethsm card migration pgmigration resilience regression separated install)
 
 stage_wanted() {
     [[ ${#SELECTED_STAGES[@]} -eq 0 ]] && return 0
@@ -94,6 +94,11 @@ for stage in "${STAGES[@]}"; do
     "stage_${stage}_cases"
     SUITE_MODE=run
     [[ -s "$SUITE_LIST" ]] || continue
+    # NetHSM comes as an x86-64 image only, and is unreliable under emulation: elsewhere, only when it is asked for.
+    if [[ "$stage" == "nethsm" && ${#SELECTED_STAGES[@]} -eq 0 && "$(docker version --format '{{.Server.Arch}}')" != "amd64" ]]; then
+        printf '%s\t%s\t%s\t%s\n' "nethsm/setup/environment" SKIP 0 "x86-64 only; --stage nethsm tries it under emulation" >> "$RESULTS/results.tsv"
+        continue
+    fi
     printf '\n==== stage %s: %s cases\n' "$stage" "$(wc -l < "$SUITE_LIST" | tr -d ' ')"
     if "stage_${stage}_env"; then
         "stage_${stage}_cases"

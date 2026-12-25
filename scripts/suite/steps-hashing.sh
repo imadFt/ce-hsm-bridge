@@ -29,6 +29,20 @@ hashing_lifecycle() {
     lifecycle "$HSM_HASH_TOKEN" "$@"
 }
 
+# refused_hashing_case <slot label> <CA name> <key specification> <signature algorithm> <text expected in the refusal>
+#   the HSM has the key type but not the mechanism that also hashes: no CA is created, and the message says what to do.
+refused_hashing_case() {
+    local ca="$2" keyspec="$3" sigalg="$4" expected="$5"
+    hashing_token "$1"
+    cli cryptotoken generatekey --token "$HSM_HASH_TOKEN" --alias "${ca}Key" --keyspec "$keyspec"
+    if ( init_ca "$ca" "$HSM_HASH_TOKEN" "${ca}Key" suiteDefault "$keyspec" "$sigalg" 365 ) > "$CASE_DIR/refused.txt" 2>&1; then
+        fail "$sigalg hashed by the HSM is now accepted: remove it from KNOWN_REFUSALS"
+    fi
+    grep -q -- "$expected" "$CASE_DIR/refused.txt" || { tail -20 "$CASE_DIR/refused.txt"; fail "refused, but not with '$expected'"; }
+    cli cryptotoken removekey --token "$HSM_HASH_TOKEN" --alias "${ca}Key"
+    log "$sigalg hashed by the HSM refused as expected: $(grep -o "with the message hashed by the HSM.*" "$CASE_DIR/refused.txt" | head -1)"
+}
+
 # hashing_options_case <slot label>: options that are not understood are refused when the token is created.
 hashing_options_case() {
     local label="$1" name file text

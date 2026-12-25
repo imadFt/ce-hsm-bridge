@@ -88,6 +88,11 @@ kryoptic  v32      EcBp256      CKR_CURVE_NOT_SUPPORTED
 kryoptic  v32      EcBp384      CKR_CURVE_NOT_SUPPORTED
 kryoptic  v32      Comp65Bp256  CKR_CURVE_NOT_SUPPORTED
 kryoptic  v32      Comp87Bp384  CKR_CURVE_NOT_SUPPORTED
+nethsm    v32      MlDsa65      MECHANISM_INVALID
+nethsm    v32      SlhSha2128f  MECHANISM_INVALID
+nethsm    v32      Comp65P256   MECHANISM_INVALID
+nethsm    hashing  EcP256Sha3   let the CA hash
+bouncyhsm classic  Ed25519      was not recognized
 "
 
 # known_refusal <stage> <group> <name>: prints the expected text, fails when there is none.
