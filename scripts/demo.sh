@@ -109,6 +109,8 @@ printf 'private keys in the HSM: %s, generated on board and never extractable: %
 cat <<END
 
 The demo is running.
+  administration pages    https://127.0.0.1:${EJBCA_HTTPS_PORT:-18443}/ejbca/adminweb/
+                          (test certificate: the browser warns; no login: reachable from this machine only)
   certificates and CRLs   .work/demo/out/
   list the CAs            docker compose -p ce-hsm-bridge-demo exec ejbca /opt/keyfactor/bin/ejbca.sh ca listcas
   stop and delete         scripts/demo.sh down
