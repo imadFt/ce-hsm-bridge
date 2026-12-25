@@ -36,6 +36,11 @@ clés.
 
 ## Essayer
 
+Prérequis : Docker avec Compose, Git, Python 3, curl et OpenSSL, sous Linux ou
+macOS (arm64 ou x86-64). Pour vérifier ML-DSA, il faut OpenSSL 3.5 ou plus
+récent. Avec une version plus ancienne, la démonstration saute ce contrôle et
+le signale.
+
 ```bash
 git clone https://github.com/imadFt/ce-hsm-bridge.git
 cd ce-hsm-bridge
@@ -56,10 +61,6 @@ Les clés, vues dans l'interface d'EJBCA, à l'adresse
 <https://127.0.0.1:18443/ejbca/adminweb/> :
 
 ![Cinq paires de clés de la démonstration dans l'interface d'EJBCA : trois ECDSA P-256 et deux ML-DSA-65](docs/images/admin-keys.png)
-
-Il faut Docker avec Compose, `git`, `openssl`, `python3` et `curl`, sous Linux
-ou macOS (arm64 ou x86-64). Pour vérifier ML-DSA, il faut OpenSSL 3.5 ou plus
-récent. Une version plus ancienne saute ce contrôle et le signale.
 
 Le premier lancement construit les images, ce qui prend 4 à 5 minutes sur une
 machine de GitHub. Ensuite, la démonstration dure environ 2 minutes sur un
@@ -159,7 +160,24 @@ bibliothèque PKCS#11 de votre fabricant.
 La suite de tests fait passer chaque algorithme par les clés, la CA racine et
 subordonnée, l'émission, la révocation, les CRL, OCSP et le
 renouvellement. Elle couvre aussi la migration, la charge et les pannes du HSM.
-Voir [la suite de tests](docs/testing.md) (en anglais).
+
+| Environnement | Ce qui est testé | Cas |
+|---|---|---|
+| SoftHSM2 | Vie d'une CA avec les deux jetons, OCSP, redémarrage, pages web, REST | 41 |
+| Kryoptic | Les mêmes cas | 41 |
+| Bouncy HSM | Les mêmes cas, par le réseau | 41 |
+| NetHSM, image de test | Les mêmes cas en algorithmes classiques, x86-64 seulement | 26 |
+| Carte à puce simulée | Les deux jetons, redémarrage, carte pleine | 3 |
+| CE 9.3.7 vers 9.6.3 | Migration, retour arrière, déblocage d'une CA | 25 |
+| Pannes du HSM et charge | HSM perdu ou absent, mauvais PIN, émissions en parallèle | 8 |
+| HSM dans une zone séparée | Isolation, vie d'une CA à travers le canal | 25 |
+| Guide d'installation | L'image et les fichiers du guide | 7 |
+
+Ce sont les cas du niveau rapide, lancé avant chaque version sur x86-64 et
+arm64. Le niveau complet a plus d'algorithmes et teste aussi la migration sur
+PostgreSQL. Les rapports sont dans l'[onglet Actions](https://github.com/imadFt/ce-hsm-bridge/actions/workflows/suite.yml).
+Pour lancer la suite vous-même, voir [docs/testing.md](docs/testing.md) (en
+anglais).
 
 Aucun HSM matériel n'a été testé. Le jeton PKCS#11 3.2 ne fait que signer : il
 ne permet pas la récupération de clés. Les clés de chiffrement n'ont pas été
@@ -182,6 +200,17 @@ et ses propres tests.
   adapter vous-même les [correctifs](ce-patches/r9.6.3).
 - Si vous arrêtez d'utiliser ce-hsm-bridge, les clés sont toujours dans le HSM,
   en objets PKCS#11 standard.
+
+## Suite prévue
+
+- Tester avec un HSM matériel.
+- Réunir des résultats sur les HSM d'autres fabricants.
+- Suivre les prochaines versions d'EJBCA CE.
+
+Il n'y a pas de dates. Les deux premiers points dépendent de l'accès au
+matériel : si vous avez un HSM, un
+[rapport](https://github.com/imadFt/ce-hsm-bridge/issues/new?template=hsm-report.yml)
+nous aide.
 
 ## Petit lexique
 

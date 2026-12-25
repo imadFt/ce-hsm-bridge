@@ -30,6 +30,10 @@ With ce-hsm-bridge, it can run CE 9.6.3 with the same HSM and the same keys.
 
 ## Quick start
 
+Requirements: Docker with Compose, Git, Python 3, curl and OpenSSL, on Linux or
+macOS (arm64 or x86-64). Verifying ML-DSA needs OpenSSL 3.5 or later. With an
+older one, the demo skips that check and says so.
+
 ```bash
 git clone https://github.com/imadFt/ce-hsm-bridge.git
 cd ce-hsm-bridge
@@ -50,10 +54,6 @@ The keys as the administration pages of EJBCA show them, at
 <https://127.0.0.1:18443/ejbca/adminweb/>:
 
 ![Five key pairs of the demo in the EJBCA administration pages: three ECDSA P-256 and two ML-DSA-65](docs/images/admin-keys.png)
-
-You need Docker with Compose, `git`, `openssl`, `python3` and `curl`, on Linux
-or macOS (arm64 or x86-64). OpenSSL must be 3.5 or later to verify ML-DSA; an
-older one skips that check and says so.
 
 The first run builds the images, which takes 4 to 5 minutes on a GitHub runner.
 After that the demo takes about 2 minutes on an Apple M4 Max. The CA container
@@ -126,8 +126,24 @@ library of your vendor.
 
 The test suite runs each algorithm through keys, root and subordinate CA,
 issuance, revocation, CRL, OCSP and renewal. It also covers migration, load and
-HSM failures. It runs before each release, on x86-64 and arm64. See
-[the test suite](docs/testing.md).
+HSM failures.
+
+| Environment | What is tested | Cases |
+|---|---|---|
+| SoftHSM2 | Life of a CA with both tokens, OCSP, restart, web pages, REST | 41 |
+| Kryoptic | The same | 41 |
+| Bouncy HSM | The same, over the network | 41 |
+| NetHSM test image | The same with classic algorithms, x86-64 only | 26 |
+| Simulated smart card | Both tokens, restart, full card | 3 |
+| CE 9.3.7 to 9.6.3 | Migration, rollback, repair of a blocked CA | 25 |
+| HSM failures and load | HSM lost or absent, wrong PIN, parallel issuance | 8 |
+| HSM in a separate zone | Isolation, life of a CA through the channel | 25 |
+| Installation guide | The image and the files of the guide | 7 |
+
+These are the cases of the quick level, which runs before each release on
+x86-64 and arm64. The full level has more algorithms and also migrates on
+PostgreSQL. The reports are in the [Actions tab](https://github.com/imadFt/ce-hsm-bridge/actions/workflows/suite.yml), and
+[the test suite](docs/testing.md) explains how to run it yourself.
 
 No hardware HSM was tested. The PKCS#11 3.2 token only signs, so it cannot be
 used for key recovery, and encryption keys were not tested with the classic
@@ -148,6 +164,16 @@ own build and its own test run. Only CE 9.6.3 is supported today.
   the [patches](ce-patches/r9.6.3) yourself.
 - If you stop using ce-hsm-bridge, the keys are still in the HSM as standard
   PKCS#11 objects. A CA on the classic token keeps the original crypto token type.
+
+## Roadmap
+
+- Test with a hardware HSM.
+- Collect results from other HSM vendors.
+- Follow the next releases of EJBCA CE.
+
+There are no dates. The first two depend on access to the equipment: if you
+have an HSM, a [report](https://github.com/imadFt/ce-hsm-bridge/issues/new?template=hsm-report.yml)
+helps.
 
 ## Documentation
 
