@@ -188,7 +188,7 @@ docker compose exec ejbca /opt/keyfactor/bin/ejbca-tty.sh cryptotoken create \
 Utilisez `ejbca-tty.sh` : le `ejbca.sh` de l'image officielle ne sait pas
 poser de question. N'écrivez jamais le PIN dans la commande.
 
-**Quel type choisir ?** Le [README](../README.fr.md#la-solution) les compare.
+**Quel type choisir ?** Le [README](../README.fr.md#quel-jeton-choisir) les compare.
 Deux jetons sur la même partition partagent leur connexion : donnez à chacun
 la sienne.
 
@@ -289,4 +289,17 @@ reste : WildFly, la source de données `java:/EjbcaDS`, TLS.
 - La ligne de commande de CE est corrigée elle aussi. Tant que vous n'en avez
   pas déployé une corrigée, créez les jetons `PKCS#11 v3.2` dans l'interface.
 - Pour voir votre bibliothèque dans l'interface, ajoutez-la à
-  `web.properties` : voir le [README](../README.fr.md#utiliser-votre-hsm).
+  `web.properties` : voir [plus bas](#une-bibliothèque-absente-de-linterface).
+
+## Une bibliothèque absente de l'interface
+
+L'interface ne propose que les bibliothèques d'une liste, et seulement si le
+fichier existe sur le serveur. Pour un autre chemin, ajoutez deux lignes à
+`conf/web.properties`, avec un numéro libre entre 0 et 255, puis redémarrez :
+
+```properties
+cryptotoken.p11.lib.84.name=Mon HSM
+cryptotoken.p11.lib.84.file=/chemin/vers/bibliotheque.so
+```
+
+`ejbca.sh cryptotoken create --lib` accepte tout chemin sans cette étape.

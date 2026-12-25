@@ -184,7 +184,7 @@ The path is stored in the database. Either:
   ```
 
 - or change the crypto token: declare the new library in `web.properties`
-  ([how](../README.md#a-pkcs11-library-that-the-administration-pages-do-not-list)),
+  ([how](install.md#a-pkcs11-library-that-the-administration-pages-do-not-list)),
   then Crypto Tokens, Edit, choose the library and the slot, and type the PIN
   twice. The crypto token keeps its identity: neither the CAs nor OCSP have to
   be attached again.

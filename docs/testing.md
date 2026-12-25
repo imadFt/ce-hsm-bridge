@@ -53,6 +53,9 @@ read.
 CE_HOME=/path/to/ejbca-ce scripts/test-p11v32.sh
 ```
 
+The `scripts/it-*.sh` scripts each test one subject from end to end. The suite
+runs them too.
+
 ## Continuous integration
 
 Every push runs the unit tests and the quick level on native x86-64 and arm64.

@@ -27,4 +27,4 @@ For EJBCA CE 9.6.3.
   sends it at each status check, which can lock an HSM.
 
 Tested with software HSMs and a simulated smart card only: no hardware HSM, no
-security review. See the limits in the [README](README.md#limits).
+security review. See the limits in the [list of limits](docs/limits.md).

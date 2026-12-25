@@ -229,7 +229,7 @@ your HSM model, good or bad.
 | The build stops on `not found` | A system library is missing: add it in `examples/install/Dockerfile` |
 | The library is not in the list of the pages | `docker compose exec ejbca tail -2 /opt/keyfactor/ejbca/conf/web.properties` |
 | No slot in the list | The library does not reach the HSM: its configuration, `hsm.env`, the network, file permissions (the CA runs as user 10001) |
-| `MECHANISM_INVALID` | The HSM or its policy refuses the mechanism. For RSA and ECDSA, try `hashing = hsm` ([README](../README.md#who-hashes-the-ca-or-the-hsm)) |
+| `MECHANISM_INVALID` | The HSM or its policy refuses the mechanism. For RSA and ECDSA, try `hashing = hsm` ([the token](token.md#hashing-by-the-ca-or-by-the-hsm)) |
 | `Authorization Denied` | Use `https` and choose the administrator certificate |
 
 Most vendors provide a way to log the PKCS#11 calls of their library: it is
@@ -276,4 +276,19 @@ Good to know:
 - The command line of CE is patched too. Until you deploy a patched one,
   create the `PKCS#11 v3.2` crypto tokens in the administration pages.
 - To see your library in the administration pages, add it to `web.properties`:
-  see the [README](../README.md#a-pkcs11-library-that-the-administration-pages-do-not-list).
+  see [below](#a-pkcs11-library-that-the-administration-pages-do-not-list).
+
+## A PKCS#11 library that the administration pages do not list
+
+The pages only offer the PKCS#11 libraries of a list, and among those the ones
+whose file exists on the server. CE lists the usual vendor paths. For any other
+path, add two lines to `conf/web.properties` with a number between 0 and 255
+that is not used yet, then restart CE:
+
+```properties
+cryptotoken.p11.lib.84.name=My HSM
+cryptotoken.p11.lib.84.file=/path/to/the/library.so
+```
+
+`ejbca.sh cryptotoken create --lib` takes any path without this. The image of
+the separated environment lists `p11-kit-proxy.so` this way.

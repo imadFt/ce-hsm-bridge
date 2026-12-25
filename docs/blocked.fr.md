@@ -191,7 +191,7 @@ pourquoi. Les clés ne sont pas en cause.
   ```
 
 - ou modifiez le jeton : déclarez la nouvelle bibliothèque dans
-  `web.properties` ([comment faire](../README.fr.md#utiliser-votre-hsm)), puis
+  `web.properties` ([comment faire](install.fr.md#une-bibliothèque-absente-de-linterface)), puis
   « Crypto Tokens », « Edit », choisissez la bibliothèque et l'emplacement, et
   tapez le PIN deux fois. Le jeton garde son identité : ni les CA ni l'OCSP ne
   sont à rattacher.
