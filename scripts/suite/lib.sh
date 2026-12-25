@@ -97,7 +97,7 @@ env_up() {
       [[ -z "${SUITE_SO_PIN_BYTES:-}" ]] || openssl rand -hex "$SUITE_SO_PIN_BYTES" > "$SECRETS_DIR/hsm_so_pin" )
     chmod 644 "$SECRETS_DIR"/*
     DB_PASSWORD="$(cat "$SECRETS_DIR/db_password")"; export DB_PASSWORD
-    "${COMPOSE[@]}" build --quiet
+    build_images "${COMPOSE[@]}" build
     "${COMPOSE[@]}" up -d --quiet-pull >/dev/null 2>&1
     wait_for_ejbca
     # What the CA really runs on: under emulation this is not the host's architecture.

@@ -12,6 +12,8 @@ export HSM_TOKEN_LABEL="ce-hsm-bridge-it"
 export EJBCA_HTTP_PORT="${EJBCA_HTTP_PORT:-18080}"
 COMPOSE=(docker compose -f "$ROOT/docker/${IT_COMPOSE_FILE:-compose.test.yaml}")
 P11_LIB="/usr/lib64/pkcs11/libsofthsm2.so"
+# shellcheck source=scripts/build-lib.sh
+source "$ROOT/scripts/build-lib.sh"
 KEEP=0
 [[ "${1:-}" == "--keep" ]] && KEEP=1
 
@@ -59,7 +61,7 @@ start_environment() {
 
     log "building and starting the environment"
     "${COMPOSE[@]}" down --volumes --remove-orphans >/dev/null 2>&1 || true
-    "${COMPOSE[@]}" build --quiet
+    build_images "${COMPOSE[@]}" build
     "${COMPOSE[@]}" up -d --quiet-pull
     wait_for_ejbca
 }

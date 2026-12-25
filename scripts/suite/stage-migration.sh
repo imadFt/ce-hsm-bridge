@@ -56,7 +56,7 @@ mig_stage_env() {
 # mig_start_ca <image target> [expected version]: replaces the CA container, same database and HSM.
 mig_start_ca() {
     export EJBCA_TARGET="$1"
-    "${COMPOSE[@]}" build --quiet ejbca
+    build_images "${COMPOSE[@]}" build ejbca
     "${COMPOSE[@]}" up -d --quiet-pull ejbca
     wait_for_ejbca
     "${COMPOSE[@]}" logs --no-color ejbca > "$CASE_DIR/ca-$1.log" 2>&1
@@ -189,7 +189,7 @@ mig_backup() {
 mig_official_refuses() {
     local deadline=$((SECONDS + 300))
     export EJBCA_TARGET=ce-official
-    "${COMPOSE[@]}" build --quiet ejbca
+    build_images "${COMPOSE[@]}" build ejbca
     "${COMPOSE[@]}" up -d --quiet-pull ejbca
     until "${COMPOSE[@]}" logs --no-color ejbca 2>&1 | grep "does not support HSM crypto tokens" > "$CASE_DIR/refusal.txt"; do
         (( SECONDS < deadline )) || { mig_stop_ca; fail "the official CE did not report that it refuses HSM crypto tokens"; }

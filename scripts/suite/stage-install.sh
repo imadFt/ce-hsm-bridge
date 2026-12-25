@@ -16,11 +16,11 @@ stage_install_env() {
     export EJBCA_HOSTNAME=ca.suite.test EJBCA_HTTPS_PORT="${EJBCA_HTTPS_PORT:-18443}"
     # In a release archive, the image is made from its compiled classes.
     if [[ -d "$ROOT/prebuilt" ]]; then
-        docker build --quiet -f "$ROOT/docker/Dockerfile.release" -t "$BRIDGE_IMAGE" "$ROOT" >/dev/null
+        build_images docker build -f "$ROOT/docker/Dockerfile.release" -t "$BRIDGE_IMAGE" "$ROOT"
     else
-        docker build --quiet -f "$ROOT/docker/Dockerfile" --target bridge -t "$BRIDGE_IMAGE" "$ROOT" >/dev/null
+        build_images docker build -f "$ROOT/docker/Dockerfile" --target bridge -t "$BRIDGE_IMAGE" "$ROOT"
     fi
-    docker build --quiet -f "$ROOT/docker/Dockerfile" --target softhsm-release -t ce-hsm-bridge-install-vendor "$ROOT" >/dev/null
+    build_images docker build -f "$ROOT/docker/Dockerfile" --target softhsm-release -t ce-hsm-bridge-install-vendor "$ROOT"
     rm -rf "$vendor"; mkdir -p "$vendor/lib" "$vendor/etc"
     container="$(docker create ce-hsm-bridge-install-vendor)"
     docker cp -q "$container:/out/libsofthsm2.so" "$vendor/lib/libvendor-pkcs11.so"

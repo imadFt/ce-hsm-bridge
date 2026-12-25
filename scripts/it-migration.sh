@@ -33,7 +33,7 @@ db_exec() { "${COMPOSE[@]}" exec -T db sh -c "$1"; }
 # Replaces the CA container by the given build, on the same database and HSM volume.
 start_ca() {
     export EJBCA_TARGET="$1"
-    "${COMPOSE[@]}" build --quiet ejbca
+    build_images "${COMPOSE[@]}" build ejbca
     "${COMPOSE[@]}" up -d --quiet-pull ejbca
     wait_for_ejbca
     # Through a file: with pipefail, grep -q closing the pipe early would fail the pipeline.

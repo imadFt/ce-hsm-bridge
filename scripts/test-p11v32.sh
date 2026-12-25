@@ -15,7 +15,9 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 [[ -d "$CE_HOME/lib" ]] || { echo "No lib/ directory under CE_HOME=$CE_HOME" >&2; exit 2; }
 
 IMAGE=ce-hsm-bridge-p11v32-test
-docker build --quiet --target p11v32-test -t "$IMAGE" -f "$ROOT/docker/Dockerfile" "$ROOT" >/dev/null
+# shellcheck source=scripts/build-lib.sh
+source "$ROOT/scripts/build-lib.sh"
+build_images docker build --target p11v32-test -t "$IMAGE" -f "$ROOT/docker/Dockerfile" "$ROOT"
 
 exec docker run --rm \
     -v "$ROOT":/src:ro \
