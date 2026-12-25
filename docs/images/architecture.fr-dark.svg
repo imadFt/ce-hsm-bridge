@@ -1,59 +1,27 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 404" role="img" aria-labelledby="t d" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 250" role="img" aria-labelledby="t" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif">
 <title id="t">Architecture de ce-hsm-bridge</title>
-<desc id="d">EJBCA CE envoie ses demandes de signature à l'un des deux jetons de ce-hsm-bridge. Le jeton les transmet à la bibliothèque PKCS#11 du fabricant. Le HSM signe et les clés privées n'en sortent jamais.</desc>
-<rect width="1000" height="404" rx="12" fill="#0d1117"/>
-<text x="120" y="34" font-size="12" font-weight="700" fill="#9198a1" text-anchor="middle" letter-spacing="1.2">KEYFACTOR</text>
-<text x="490" y="34" font-size="12" font-weight="700" fill="#4493f8" text-anchor="middle" letter-spacing="1.2">CE PROJET</text>
-<text x="870" y="34" font-size="12" font-weight="700" fill="#9198a1" text-anchor="middle" letter-spacing="1.2">FABRICANT DU HSM</text>
-<rect x="20" y="50" width="200" height="300" rx="12" fill="#151b23" stroke="#3d444d" stroke-width="1.5"/>
-<text x="120" y="92" font-size="20" font-weight="700" fill="#f0f6fc" text-anchor="middle">EJBCA CE</text>
-<text x="120" y="114" font-size="13" font-weight="400" fill="#9198a1" text-anchor="middle">9.6.3 · Votre PKI</text>
-<rect x="40" y="144" width="160" height="44" rx="8" fill="#0d1117" stroke="#3d444d" stroke-width="1"/>
-<text x="120" y="171" font-size="14" font-weight="500" fill="#f0f6fc" text-anchor="middle">Certificats</text>
-<rect x="40" y="204" width="160" height="44" rx="8" fill="#0d1117" stroke="#3d444d" stroke-width="1"/>
-<text x="120" y="231" font-size="14" font-weight="500" fill="#f0f6fc" text-anchor="middle">CRL et OCSP</text>
-<rect x="40" y="264" width="160" height="44" rx="8" fill="#0d1117" stroke="#3d444d" stroke-width="1"/>
-<text x="120" y="291" font-size="14" font-weight="500" fill="#f0f6fc" text-anchor="middle">Administration</text>
-<rect x="310" y="50" width="360" height="300" rx="14" fill="#111d2e" stroke="#4493f8" stroke-width="2"/>
-<text x="490" y="82" font-size="18" font-weight="700" fill="#4493f8" text-anchor="middle">ce-hsm-bridge</text>
-<rect x="328" y="98" width="324" height="102" rx="10" fill="#0d1117" stroke="#3d444d" stroke-width="1"/>
-<text x="346" y="124" font-size="16" font-weight="700" fill="#f0f6fc" text-anchor="start">Jeton classique</text>
-<text x="346" y="144" font-size="13" font-weight="400" fill="#9198a1" text-anchor="start">Pour vos CA et clés existantes</text>
-<rect x="346" y="159" width="44.8" height="26" rx="13" fill="#0d1117" stroke="#3d444d" stroke-width="1"/>
-<text x="368.4" y="176.5" font-size="13" font-weight="500" fill="#f0f6fc" text-anchor="middle">RSA</text>
-<rect x="398.8" y="159" width="60.0" height="26" rx="13" fill="#0d1117" stroke="#3d444d" stroke-width="1"/>
-<text x="428.8" y="176.5" font-size="13" font-weight="500" fill="#f0f6fc" text-anchor="middle">ECDSA</text>
-<rect x="328" y="212" width="324" height="124" rx="10" fill="#0d1117" stroke="#3fb950" stroke-width="1.5"/>
-<text x="346" y="238" font-size="16" font-weight="700" fill="#f0f6fc" text-anchor="start">Jeton PKCS#11 3.2</text>
-<text x="346" y="257" font-size="13" font-weight="400" fill="#9198a1" text-anchor="start">Post-quantique et nouvelles CA</text>
-<rect x="346" y="268" width="44.8" height="26" rx="13" fill="#0d1117" stroke="#3d444d" stroke-width="1"/>
-<text x="368.4" y="285.5" font-size="13" font-weight="500" fill="#f0f6fc" text-anchor="middle">RSA</text>
-<rect x="398.8" y="268" width="60.0" height="26" rx="13" fill="#0d1117" stroke="#3d444d" stroke-width="1"/>
-<text x="428.8" y="285.5" font-size="13" font-weight="500" fill="#f0f6fc" text-anchor="middle">ECDSA</text>
-<rect x="466.8" y="268" width="75.19999999999999" height="26" rx="13" fill="#0d1117" stroke="#3d444d" stroke-width="1"/>
-<text x="504.4" y="285.5" font-size="13" font-weight="500" fill="#f0f6fc" text-anchor="middle">Ed25519</text>
-<rect x="346" y="300" width="67.6" height="26" rx="13" fill="#12261e" stroke="#3fb950" stroke-width="1"/>
-<text x="379.8" y="317.5" font-size="13" font-weight="600" fill="#3fb950" text-anchor="middle">ML-DSA</text>
-<rect x="421.6" y="300" width="75.19999999999999" height="26" rx="13" fill="#12261e" stroke="#3fb950" stroke-width="1"/>
-<text x="459.20000000000005" y="317.5" font-size="13" font-weight="600" fill="#3fb950" text-anchor="middle">SLH-DSA</text>
-<rect x="504.8" y="300" width="98.0" height="26" rx="13" fill="#12261e" stroke="#3fb950" stroke-width="1"/>
-<text x="553.8" y="317.5" font-size="13" font-weight="600" fill="#3fb950" text-anchor="middle">Composites</text>
-<rect x="760" y="50" width="220" height="96" rx="12" fill="#151b23" stroke="#3d444d" stroke-width="1.5"/>
-<text x="870" y="94" font-size="16" font-weight="700" fill="#f0f6fc" text-anchor="middle">Bibliothèque PKCS#11</text>
-<text x="870" y="116" font-size="13" font-weight="400" fill="#9198a1" text-anchor="middle">Le pilote du HSM</text>
-<path d="M870 146v38" stroke="#9198a1" stroke-width="1.8"/><path d="M870 146l-5.5 9.6h11zM870 190l-5.5 -9.6h11z" fill="#9198a1"/>
-<rect x="760" y="190" width="220" height="160" rx="12" fill="#151b23" stroke="#f0f6fc" stroke-width="2"/>
-<g transform="translate(870 226)" fill="none" stroke="#3fb950" stroke-width="3" stroke-linecap="round"><circle cx="-13" cy="0" r="8.5"/><path d="M-4.5 0H21M14 0v7M21 0v9"/></g>
-<text x="870" y="272" font-size="22" font-weight="700" fill="#f0f6fc" text-anchor="middle">HSM</text>
-<text x="870" y="298" font-size="13" font-weight="400" fill="#9198a1" text-anchor="middle">Crée les clés, les</text>
-<text x="870" y="316" font-size="13" font-weight="400" fill="#9198a1" text-anchor="middle">garde et signe</text>
-<path d="M226 180H298" stroke="#9198a1" stroke-width="1.8" fill="none"/><path d="M304 180l-9.600000000000001 -5.5v11z" fill="#9198a1"/>
-<text x="265.0" y="171" font-size="12" font-weight="400" fill="#9198a1" text-anchor="middle">demande</text>
-<path d="M304 212H232" stroke="#9198a1" stroke-width="1.8" fill="none" stroke-dasharray="4 4"/><path d="M226 212l9.600000000000001 -5.5v11z" fill="#9198a1"/>
-<text x="265.0" y="230" font-size="12" font-weight="400" fill="#9198a1" text-anchor="middle">signature</text>
-<path d="M676 90H748" stroke="#9198a1" stroke-width="1.8" fill="none"/><path d="M754 90l-9.600000000000001 -5.5v11z" fill="#9198a1"/>
-<text x="715.0" y="81" font-size="12" font-weight="400" fill="#9198a1" text-anchor="middle">demande</text>
-<path d="M754 116H682" stroke="#9198a1" stroke-width="1.8" fill="none" stroke-dasharray="4 4"/><path d="M676 116l9.600000000000001 -5.5v11z" fill="#9198a1"/>
-<text x="715.0" y="134" font-size="12" font-weight="400" fill="#9198a1" text-anchor="middle">signature</text>
-<text x="500" y="384" font-size="14" font-weight="600" fill="#3fb950" text-anchor="middle">Les clés privées ne sortent jamais du HSM</text>
+<rect width="980" height="250" fill="#0d1117"/>
+<rect x="10" y="90" width="150" height="70" fill="#0d1117" stroke="#e6edf3" stroke-width="1.2"/>
+<text x="85" y="121" font-size="16" font-weight="600" fill="#e6edf3" text-anchor="middle">EJBCA CE</text>
+<text x="85" y="142" font-size="14" font-weight="400" fill="#9198a1" text-anchor="middle">9.6.3</text>
+<rect x="230" y="14" width="290" height="222" fill="#161b22" stroke="#e6edf3" stroke-width="1.2" stroke-dasharray="5 4"/>
+<text x="246" y="38" font-size="14" font-weight="400" fill="#9198a1" text-anchor="start">ce-hsm-bridge</text>
+<rect x="250" y="52" width="250" height="66" fill="#0d1117" stroke="#e6edf3" stroke-width="1.2"/>
+<text x="375" y="81" font-size="16" font-weight="600" fill="#e6edf3" text-anchor="middle">Jeton classique</text>
+<text x="375" y="102" font-size="14" font-weight="400" fill="#9198a1" text-anchor="middle">RSA, ECDSA</text>
+<rect x="250" y="134" width="250" height="86" fill="#0d1117" stroke="#e6edf3" stroke-width="1.2"/>
+<text x="375" y="161" font-size="16" font-weight="600" fill="#e6edf3" text-anchor="middle">Jeton PKCS#11 3.2</text>
+<text x="375" y="183" font-size="14" font-weight="400" fill="#9198a1" text-anchor="middle">RSA, ECDSA, Ed25519</text>
+<text x="375" y="203" font-size="14" font-weight="400" fill="#9198a1" text-anchor="middle">ML-DSA, SLH-DSA, composites</text>
+<rect x="590" y="90" width="190" height="70" fill="#0d1117" stroke="#e6edf3" stroke-width="1.2"/>
+<text x="685" y="121" font-size="16" font-weight="600" fill="#e6edf3" text-anchor="middle">Bibliothèque PKCS#11</text>
+<text x="685" y="142" font-size="14" font-weight="400" fill="#9198a1" text-anchor="middle">du fabricant du HSM</text>
+<rect x="850" y="90" width="120" height="70" fill="#0d1117" stroke="#e6edf3" stroke-width="1.2"/>
+<text x="910" y="121" font-size="16" font-weight="600" fill="#e6edf3" text-anchor="middle">HSM</text>
+<text x="910" y="142" font-size="14" font-weight="400" fill="#9198a1" text-anchor="middle">clés privées</text>
+<path d="M160 125H195V85H241" fill="none" stroke="#e6edf3" stroke-width="1.2"/><path d="M250 85l-9 -4.5v9z" fill="#e6edf3"/>
+<path d="M195 125V177H241" fill="none" stroke="#e6edf3" stroke-width="1.2"/><path d="M250 177l-9 -4.5v9z" fill="#e6edf3"/>
+<path d="M500 85H545V177H500" fill="none" stroke="#e6edf3" stroke-width="1.2"/>
+<path d="M545 125H581" fill="none" stroke="#e6edf3" stroke-width="1.2"/><path d="M590 125l-9 -4.5v9z" fill="#e6edf3"/>
+<path d="M780 125H841" fill="none" stroke="#e6edf3" stroke-width="1.2"/><path d="M850 125l-9 -4.5v9z" fill="#e6edf3"/>
 </svg>

@@ -4,10 +4,10 @@
 
 ## Pas testé
 
-- **Aucun HSM matériel ni aucune vraie carte à puce.** Les tests utilisent des
+- Aucun HSM matériel ni aucune vraie carte à puce. Les tests utilisent des
   HSM logiciels (SoftHSM2, Kryoptic, Bouncy HSM, l'image de test de NetHSM) et
   une carte simulée.
-- **Les grappes de serveurs et les performances.**
+- Les grappes de serveurs et les performances.
 - Les clés de chiffrement avec le jeton classique.
 - Bouncy HSM et NetHSM ailleurs que sur arm64, NetHSM y étant émulé.
 - La suite complète sur une machine x86-64 native : seul le niveau rapide y a
