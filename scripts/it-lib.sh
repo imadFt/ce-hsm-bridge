@@ -101,6 +101,18 @@ list_hsm_private_keys() {
         > "$1"
 }
 
+# same_private_keys <list before> <list after>: the same objects with the same
+# attributes, in any order (PKCS#11 does not fix the order of a search).
+same_private_keys() {
+    local list
+    for list in "$1" "$2"; do
+        awk '/^[^ ]/ && object != "" { print object; object = "" }
+             { object = object $0 "|" }
+             END { if (object != "") print object }' "$list" | LC_ALL=C sort > "$list.sorted"
+    done
+    diff "$1.sorted" "$2.sorted"
+}
+
 check_no_pin_leak() {
     log "checking that no PIN leaked into logs or command output"
     "${COMPOSE[@]}" logs --no-color > "$WORK/container.log" 2>&1

@@ -136,7 +136,7 @@ openssl verify -crl_check -CAfile "$WORK/chain-before.pem" -CRLfile "$WORK/after
 
 log "checking that the objects in the HSM did not change"
 list_hsm_private_keys "$WORK/hsm-after.txt"
-diff "$WORK/hsm-before.txt" "$WORK/hsm-after.txt" || fail "the private key objects in the HSM changed"
+same_private_keys "$WORK/hsm-before.txt" "$WORK/hsm-after.txt" || fail "the private key objects in the HSM changed"
 keys="$(grep -c "Private Key Object" "$WORK/hsm-after.txt")"
 locked="$(grep -c "always sensitive, never extractable, local" "$WORK/hsm-after.txt")"
 printf 'private keys in the HSM: %s before and after, generated on board and never extractable: %s\n' "$keys" "$locked"

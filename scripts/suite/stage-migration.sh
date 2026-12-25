@@ -264,8 +264,8 @@ mig_ca_after() {
 mig_hsm_unchanged() {
     hsm_private_keys "$HSM_TOKEN_LABEL" "$CASE_DIR/hsm-a.txt"
     hsm_private_keys "$SLOT_B" "$CASE_DIR/hsm-b.txt"
-    diff "$(mig_dir)/hsm-a-before.txt" "$CASE_DIR/hsm-a.txt" || fail "the private key objects of the first slot changed"
-    diff "$(mig_dir)/hsm-b-before.txt" "$CASE_DIR/hsm-b.txt" || fail "the private key objects of the second slot changed"
+    same_private_keys "$(mig_dir)/hsm-a-before.txt" "$CASE_DIR/hsm-a.txt" || fail "the private key objects of the first slot changed"
+    same_private_keys "$(mig_dir)/hsm-b-before.txt" "$CASE_DIR/hsm-b.txt" || fail "the private key objects of the second slot changed"
     echo "private key objects unchanged: $(grep -c "Private Key Object" "$CASE_DIR/hsm-a.txt") and $(grep -c "Private Key Object" "$CASE_DIR/hsm-b.txt")"
 }
 
