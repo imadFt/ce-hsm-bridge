@@ -23,10 +23,12 @@ import java.security.NoSuchProviderException;
 import java.security.Provider;
 import java.security.cert.CertificateException;
 import java.security.spec.AlgorithmParameterSpec;
+import java.util.Map;
 import java.util.Properties;
+import java.util.concurrent.ConcurrentHashMap;
 
-import org.apache.commons.lang.BooleanUtils;
-import org.apache.commons.lang.StringUtils;
+import org.apache.commons.lang3.BooleanUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.apache.log4j.Logger;
 
 import com.keyfactor.util.keys.KeyStoreTools;
@@ -76,6 +78,13 @@ public class PKCS11CryptoToken extends BaseCryptoToken implements P11SlotUser {
      */
     public final static String TOKEN_FRIENDLY_NAME = "tokenFriendlyName";
     
+    /**
+     * Added by ce-hsm-bridge. Stored PINs (as they are in the properties) that a slot refused, by slot. HSMs lock a
+     * slot after a few wrong PINs, and CE asks for the status of a crypto token all the time: a refused PIN is not sent
+     * again until another one is stored, a login succeeds, or the CA restarts.
+     */
+    private static final Map<String, String> REFUSED_PINS = new ConcurrentHashMap<>();
+
     private transient P11Slot p11slot;
 
     /** we store this as an instance variable so we can log it */
@@ -161,13 +170,43 @@ public class PKCS11CryptoToken extends BaseCryptoToken implements P11SlotUser {
             setKeyStore(newKeyStore);
         } catch (Throwable t) { // NOPMD: when dealing with HSMs we need to catch everything
             log.warn("Failed to initialize PKCS11 provider slot '" + this.sSlotLabel + "'.", t);
+            if (isPinRefused(t) && String.valueOf(authCode).equals(BaseCryptoToken.getAutoActivatePin(getProperties()))) {
+                REFUSED_PINS.put(slotKey(), getProperties().getProperty(AUTOACTIVATE_PIN_PROPERTY));
+                log.warn("The PIN stored for crypto token " + getId()
+                        + " is not tried again until the crypto token is activated with the right PIN or the CA restarts.");
+            }
             CryptoTokenAuthenticationFailedException authfe = new CryptoTokenAuthenticationFailedException(
                     "Failed to initialize PKCS11 provider slot '" + this.sSlotLabel + "'.");
             authfe.initCause(t);
             throw authfe;
         }
+        REFUSED_PINS.remove(slotKey());
         String msg = "Activated Crypto Token with ID " + getId() + ".";
         log.info(msg);
+    }
+
+    /** Added by ce-hsm-bridge, see REFUSED_PINS. */
+    @Override
+    protected synchronized void autoActivate() {
+        final String stored = getProperties().getProperty(AUTOACTIVATE_PIN_PROPERTY);
+        if (stored == null || !stored.equals(REFUSED_PINS.get(slotKey()))) {
+            super.autoActivate();
+        }
+    }
+
+    private String slotKey() {
+        final Properties properties = getProperties();
+        return properties.getProperty(SHLIB_LABEL_KEY) + '|' + properties.getProperty(SLOT_LABEL_TYPE) + '|' + properties.getProperty(SLOT_LABEL_VALUE);
+    }
+
+    /** SunPKCS11 reports a refused PIN as a PKCS11Exception somewhere in the causes, with the name of the PKCS#11 error as message. */
+    private static boolean isPinRefused(final Throwable failure) {
+        for (Throwable t = failure; t != null; t = t.getCause()) {
+            if (t.getMessage() != null && t.getMessage().startsWith("CKR_PIN_")) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private KeyStore createKeyStore(final char[] authCode) throws NoSuchAlgorithmException, CertificateException,
