@@ -1,0 +1,8 @@
+target/
+build/
+.work/
+*.class
+.DS_Store
+*.pin
+.env
+.gradle/

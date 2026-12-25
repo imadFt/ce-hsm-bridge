@@ -1,0 +1,64 @@
+ce-hsm-bridge
+Copyright (C) 2026 the ce-hsm-bridge contributors
+
+This project is licensed under the GNU Lesser General Public License,
+version 2.1 or (at your option) any later version. See LICENSE.
+
+This project is not affiliated with, endorsed by, or supported by Keyfactor.
+EJBCA is a registered trademark of its owner and is used here only to
+describe compatibility.
+
+Third-party code included in this project
+-----------------------------------------
+
+pkcs11-token/src/main/java/org/cesecore/keys/token/PKCS11CryptoToken.java
+  Derived from the EJBCA Community Edition source tree,
+  https://github.com/Keyfactor/ejbca-ce, commit
+  b3683dc2d50e7af8abc4d10db51a942c3467467b (2023-04-04), file
+  modules/x509-common-util/src/org/cesecore/keys/token/PKCS11CryptoToken.java,
+  licensed under LGPL 2.1 or later. The original license header is retained.
+  Modifications are recorded in this repository's git history.
+
+ce-patches/
+  Patches to the EJBCA Community Edition source tree at tag r9.6.3. They
+  modify files of that tree and add one file to it, all under LGPL 2.1 or
+  later, the license of that tree. The headers of the files are unchanged.
+
+gradlew, gradlew.bat, gradle/wrapper/
+  The Gradle Wrapper, copyright the original authors, Apache License 2.0
+  (https://www.apache.org/licenses/LICENSE-2.0).
+
+prebuilt/ (in the release archives only)
+  Compiled classes of EJBCA Community Edition 9.6.3 changed by ce-patches/, and
+  nothing else of it, LGPL 2.1 or later. prebuilt/source/ has the complete
+  source of the changed files; the rest of the tree is at tag r9.6.3 of
+  https://github.com/Keyfactor/ejbca-ce.
+
+No code from any proprietary or Enterprise Edition module is included.
+
+Software used but not included
+------------------------------
+
+The JARs built from this project contain only its own classes. At run time
+they use libraries that EJBCA Community Edition already ships: Bouncy Castle
+(MIT-style license), jacknji11 (MIT), JNA (Apache-2.0 OR LGPL-2.1-or-later).
+
+docker/Dockerfile downloads and builds the following for the tests and the
+demo. None of it is stored in this repository, and this project publishes no
+container image:
+
+  EJBCA Community Edition, official image and source   LGPL-2.1-or-later
+  SoftHSM2                                             BSD 2-Clause
+  Kryoptic                                             Apache-2.0
+  OpenSC                                               LGPL-2.1-or-later
+  pcsc-lite                                            BSD 3-Clause (mostly)
+  vsmartcard (virtual smart card reader)               GPL-3.0
+  jCardSim                                             Apache-2.0
+  IsoApplet                                            GPL-3.0
+  Java Card SDK (API classes, to build jCardSim)       Oracle, proprietary
+  MariaDB, PostgreSQL (migration tests)                GPL-2.0, PostgreSQL
+
+An image built from that Dockerfile contains several of these. Anyone who
+distributes such an image must comply with each of these licenses; the card
+simulator stage in particular holds GPL-3.0 code and was built against
+Oracle's Java Card SDK, which may not be redistributed.
