@@ -819,6 +819,65 @@ public class Pkcs11V32CryptoTokenHsmTest {
         auto.deleteEntry(alias);
     }
 
+    /**
+     * PKCS#11 guarantees an object handle for the session that got it only. The module of NetHSM, for one, numbers
+     * its objects anew when the JDK's provider initialises it a second time: a handle kept from before then
+     * designates another key. The signature must come from the key that was asked for, never from that other one.
+     */
+    @Test
+    public void handleThatDesignatesAnotherKeyIsNeverUsed() throws Exception {
+        final byte[] message = { 7, 8, 9 };
+        final String[][] cases = { { "ML-DSA-44", "ML-DSA-44" }, { "secp256r1", "SHA256withECDSA" }, { "RSA2048", "SHA256withRSA" } };
+        for (final String[] entry : cases) {
+            final String wanted = "handle-wanted-" + entry[0];
+            final String other = "handle-other-" + entry[0];
+            token.deleteEntry(wanted);
+            token.deleteEntry(other);
+            token.generateKeyPair(entry[0], wanted);
+            token.generateKeyPair(entry[0], other);
+            for (final String target : new String[] { other, null }) {
+                token.connectionForTest().misdirectHandleForTest(wanted, target);
+                // Twice: the first signature must also leave a good handle behind.
+                for (int i = 0; i < 2; i++) {
+                    final Signature signer = Signature.getInstance(entry[1], token.getSignProviderName());
+                    signer.initSign(token.getPrivateKey(wanted));
+                    signer.update(message);
+                    final byte[] signature = signer.sign();
+                    assertTrue(entry[0] + ": signed with the wrong key", verifyWithBc(entry[1], token.getPublicKey(wanted), message, signature));
+                    assertFalse(entry[0] + ": signed with the other key", verifyWithBc(entry[1], token.getPublicKey(other), message, signature));
+                }
+            }
+            token.deleteEntry(wanted);
+            token.deleteEntry(other);
+        }
+    }
+
+    @Test
+    public void handleOfAKeyThatIsGoneIsNeverUsed() throws Exception {
+        final String gone = "handle-gone";
+        final String other = "handle-gone-other";
+        token.deleteEntry(gone);
+        token.deleteEntry(other);
+        token.generateKeyPair("secp256r1", gone);
+        token.generateKeyPair("secp256r1", other);
+        final PrivateKey privateKey = token.getPrivateKey(gone);
+        token.deleteEntry(gone);
+        token.generateKeyPair("secp256r1", gone);
+        token.connectionForTest().misdirectHandleForTest(gone, other);
+        token.connectionForTest().destroyBehindTheCacheForTest(gone);
+        final Signature signer = Signature.getInstance("SHA256withECDSA", token.getSignProviderName());
+        signer.initSign(privateKey);
+        signer.update(new byte[] { 1 });
+        try {
+            signer.sign();
+            fail("there is no such key any more: nothing else may sign in its place");
+        } catch (SignatureException expected) {
+            // expected
+        }
+        token.deleteEntry(gone);
+        token.deleteEntry(other);
+    }
+
     @Test
     public void anotherInstanceOnTheSameSlotStillNeedsThePin() throws Exception {
         assertEquals(CryptoToken.STATUS_ACTIVE, token.getTokenStatus());

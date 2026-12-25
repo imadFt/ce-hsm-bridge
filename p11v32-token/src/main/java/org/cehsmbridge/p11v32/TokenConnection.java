@@ -72,18 +72,26 @@ final class TokenConnection {
 
     /** A key pair found on the token. */
     static final class KeyEntry {
+        /** Where the private key was found last. Never use it without {@link #privateHandle(long, String, KeyEntry)}. */
         final long privateHandle;
+        /** The CKA_ID of the private key, or null when it has none. */
+        final byte[] privateId;
         /** The ML-DSA or SLH-DSA parameter set, or null for another kind of key. */
         final PqcKeyType pqcType;
         /** RSA, EC or Ed25519, or null for a post-quantum key. */
         final ClassicKeyType classicType;
         final PublicKey publicKey;
 
-        KeyEntry(final long privateHandle, final PqcKeyType pqcType, final ClassicKeyType classicType, final PublicKey publicKey) {
+        KeyEntry(final long privateHandle, final byte[] privateId, final PqcKeyType pqcType, final ClassicKeyType classicType, final PublicKey publicKey) {
             this.privateHandle = privateHandle;
+            this.privateId = privateId;
             this.pqcType = pqcType;
             this.classicType = classicType;
             this.publicKey = publicKey;
+        }
+
+        KeyEntry withHandle(final long handle) {
+            return new KeyEntry(handle, privateId, pqcType, classicType, publicKey);
         }
     }
 
@@ -213,7 +221,7 @@ final class TokenConnection {
                     throw new P11Exception("Key '" + alias + "' has an unknown parameter set");
                 }
                 final byte[] value = api.GetAttributeValue(session, publicKey, CKA.VALUE).getValue();
-                return new KeyEntry(privateKey, set, null, toPublicKey(set, value));
+                return new KeyEntry(privateKey, id, set, null, toPublicKey(set, value));
             }
             final ClassicKeyType classic = ClassicKeyType.fromCkk(keyType);
             if (classic == null) {
@@ -239,7 +247,7 @@ final class TokenConnection {
             if (!PublicKeys.matches(classic, value)) {
                 throw new P11Exception("Key '" + alias + "' is a " + value.getAlgorithm() + " key, which this crypto token type does not handle");
             }
-            return new KeyEntry(privateKey, null, classic, value);
+            return new KeyEntry(privateKey, id, null, classic, value);
         });
         if (found != null) {
             keyCache.put(alias, found);
@@ -380,11 +388,12 @@ final class TokenConnection {
             }
             try {
                 return withSession("Signing with key '" + alias + "'", session -> {
+                    final long privateKey = privateHandle(session, alias, key);
                     if (parameter == null) {
-                        return api.Sign(session, new CKM(mechanism), key.privateHandle, data);
+                        return api.Sign(session, new CKM(mechanism), privateKey, data);
                     }
                     if (mechanism != Ck.CKM_ML_DSA && mechanism != Ck.CKM_SLH_DSA) {
-                        return api.Sign(session, new CKM(mechanism, parameter), key.privateHandle, data);
+                        return api.Sign(session, new CKM(mechanism, parameter), privateKey, data);
                     }
                     // CK_SIGN_ADDITIONAL_CONTEXT: hedgeVariant, pContext, ulContextLen. Both blocks of
                     // native memory stay referenced from here until the call returns.
@@ -394,7 +403,7 @@ final class TokenConnection {
                     additionalContext.setLong(0, Ck.CKH_HEDGE_PREFERRED);
                     additionalContext.setPointer(NATIVE_WORD, contextBytes);
                     additionalContext.setLong(2L * NATIVE_WORD, parameter.length);
-                    final byte[] signature = api.Sign(session, new CKM(mechanism, additionalContext), key.privateHandle, data);
+                    final byte[] signature = api.Sign(session, new CKM(mechanism, additionalContext), privateKey, data);
                     Reference.reachabilityFence(contextBytes);
                     return signature;
                 });
@@ -408,9 +417,59 @@ final class TokenConnection {
         }
     }
 
+    /**
+     * The handle of a private key, good for that session. PKCS#11 guarantees a handle only in the session that got
+     * it (3.2, CK_OBJECT_HANDLE), and with some libraries a handle of another session can designate another key.
+     * So the object behind the cached handle is asked who it is, and the key is looked up again when it is not the
+     * one wanted: a signature must never come from another key.
+     *
+     * @throws P11Exception if the token no longer has the key
+     */
+    private long privateHandle(final long session, final String alias, final KeyEntry key) {
+        if (key.privateId != null && key.privateId.length > 0) {
+            try {
+                final CKA[] found = api.GetAttributeValue(session, key.privateHandle, CKA.CLASS, CKA.ID);
+                final Long objectClass = found[0].getValueLong();
+                if (objectClass != null && objectClass == CKO.PRIVATE_KEY && Arrays.equals(key.privateId, found[1].getValue())) {
+                    return key.privateHandle;
+                }
+            } catch (CKRException e) {
+                if (e.getCKR() != CKR.OBJECT_HANDLE_INVALID && e.getCKR() != CKR.KEY_HANDLE_INVALID) {
+                    throw e;
+                }
+            }
+        }
+        final Long current = findPrivateKey(session, alias);
+        if (current == null) {
+            keyCache.remove(alias, key);
+            throw new P11Exception("No key with alias '" + alias + "' on the token");
+        }
+        keyCache.replace(alias, key, key.withHandle(current));
+        return current;
+    }
+
     /** @return the mechanism of the latest signature request, for tests. */
     long lastSignMechanismForTest() {
         return lastSignMechanism;
+    }
+
+    /**
+     * Makes the cached handle of a key point to something else, as a library that numbers its objects anew would.
+     *
+     * @param otherAlias the key whose private key the handle will designate, or null for a handle that designates nothing.
+     */
+    void misdirectHandleForTest(final String alias, final String otherAlias) {
+        final KeyEntry key = find(alias);
+        final long wrong = otherAlias == null ? Integer.MAX_VALUE : find(otherAlias).privateHandle;
+        keyCache.put(alias, key.withHandle(wrong));
+    }
+
+    /** Destroys the private key as another application would: this connection is not told. For tests. */
+    void destroyBehindTheCacheForTest(final String alias) {
+        withSession("Destroying key '" + alias + "'", session -> {
+            api.DestroyObject(session, findPrivateKey(session, alias));
+            return null;
+        });
     }
 
     /** Closes every session of this application on the token, as an HSM that drops its connection would. For tests. */
