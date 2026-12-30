@@ -170,7 +170,7 @@ verify_with_bc() {
         to_container "/tmp/bcv-$(basename "$file")" < "$file"
         names="$names /tmp/bcv-$(basename "$file")"
     done
-    "${COMPOSE[@]}" exec -T ejbca sh -c \
+    "${COMPOSE[@]}" exec -T "$CA_SERVICE" sh -c \
         "L=/opt/keyfactor/ejbca/dist/ejbca.ear/lib; java -cp \"\$(ls \$L/bcprov-*.jar):\$(ls \$L/bcpkix-*.jar):\$(ls \$L/bcutil-*.jar)\" /tmp/BcVerify.java $mode $names"
 }
 

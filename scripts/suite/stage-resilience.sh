@@ -79,7 +79,7 @@ res_many_signatures() {
 hsm_storage() {
     "${COMPOSE[@]}" run --rm -T --entrypoint sh hsm-init -c "chmod $1 /var/lib/softhsm/tokens/*/"
 }
-ca_healthy() { curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:${EJBCA_HTTP_PORT}/ejbca/publicweb/healthcheck/ejbcahealth"; }
+ca_healthy() { curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:${CA_PORT:-$EJBCA_HTTP_PORT}/ejbca/publicweb/healthcheck/ejbcahealth"; }
 signs() { cli_text ca createcrl --caname "$1" 2>/dev/null | grep -q "CRL with number"; }
 
 # The HSM is unreachable when the CA starts: the CA must start anyway, stay up,

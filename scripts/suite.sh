@@ -53,7 +53,7 @@ for file in "$ROOT"/scripts/suite/stage-*.sh; do
     source "$file"
 done
 # The stages, in the order they run. Each has stage_<name>_env and stage_<name>_cases.
-STAGES=(softhsm kryoptic bouncyhsm nethsm card migration pgmigration resilience regression separated install)
+STAGES=(softhsm kryoptic bouncyhsm nethsm card migration pgmigration resilience regression separated install cluster)
 
 stage_wanted() {
     [[ ${#SELECTED_STAGES[@]} -eq 0 ]] && return 0

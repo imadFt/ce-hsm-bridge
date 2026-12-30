@@ -15,7 +15,7 @@ hsm_private_key_count() { hsm_private_keys "$1" "$CASE_DIR/objects.txt"; grep -c
 # activate_with <token> <file holding the PIN>
 activate_with() {
     python3 "$ROOT/scripts/answer-prompt.py" --secret-file "$2" -- \
-        "${COMPOSE[@]}" exec ejbca /opt/keyfactor/bin/ejbca-tty.sh cryptotoken activate --token "$1"
+        "${COMPOSE[@]}" exec "$CA_SERVICE" /opt/keyfactor/bin/ejbca-tty.sh cryptotoken activate --token "$1"
 }
 # The command line of CE 9.6.3 reports a failure when the deactivation worked
 # (CryptoTokenDeactivateCommand returns its two results the wrong way round),

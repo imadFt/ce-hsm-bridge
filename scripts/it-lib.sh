@@ -12,6 +12,8 @@ export HSM_TOKEN_LABEL="ce-hsm-bridge-it"
 export EJBCA_HTTP_PORT="${EJBCA_HTTP_PORT:-18080}"
 COMPOSE=(docker compose -f "$ROOT/docker/${IT_COMPOSE_FILE:-compose.test.yaml}")
 P11_LIB="/usr/lib64/pkcs11/libsofthsm2.so"
+# The CA the helpers talk to: a service of the Compose file. The cluster stage has two.
+CA_SERVICE=ejbca
 # shellcheck source=scripts/build-lib.sh
 source "$ROOT/scripts/build-lib.sh"
 KEEP=0
@@ -30,18 +32,18 @@ trap cleanup EXIT
 
 random_secret() { openssl rand -hex 12; }
 
-cli()        { "${COMPOSE[@]}" exec -T ejbca /opt/keyfactor/bin/ejbca.sh "$@"; }
+cli()        { "${COMPOSE[@]}" exec -T "$CA_SERVICE" /opt/keyfactor/bin/ejbca.sh "$@"; }
 # Runs a CLI command that prompts for the HSM user PIN; the PIN is typed at the prompt.
 cli_pin()    { python3 "$ROOT/scripts/answer-prompt.py" --secret-file "$SECRETS_DIR/hsm_user_pin" -- \
-                   "${COMPOSE[@]}" exec ejbca /opt/keyfactor/bin/ejbca-tty.sh "$@"; }
-to_container()   { "${COMPOSE[@]}" exec -T ejbca sh -c "cat > '$1'"; }
-from_container() { "${COMPOSE[@]}" exec -T ejbca cat "$1"; }
+                   "${COMPOSE[@]}" exec "$CA_SERVICE" /opt/keyfactor/bin/ejbca-tty.sh "$@"; }
+to_container()   { "${COMPOSE[@]}" exec -T "$CA_SERVICE" sh -c "cat > '$1'"; }
+from_container() { "${COMPOSE[@]}" exec -T "$CA_SERVICE" cat "$1"; }
 
 wait_for_ejbca() {
     local deadline=$((SECONDS + 600))
-    until curl -s -o /dev/null "http://127.0.0.1:${EJBCA_HTTP_PORT}/ejbca/publicweb/healthcheck/ejbcahealth"; do
+    until curl -s -o /dev/null "http://127.0.0.1:${CA_PORT:-$EJBCA_HTTP_PORT}/ejbca/publicweb/healthcheck/ejbcahealth"; do
         (( SECONDS < deadline )) || fail "EJBCA did not come up in time"
-        "${COMPOSE[@]}" ps --status running --services | grep -qx ejbca || fail "the ejbca container is not running"
+        "${COMPOSE[@]}" ps --status running --services | grep -qx "$CA_SERVICE" || fail "the $CA_SERVICE container is not running"
         sleep 5
     done
     # The HTTP listener answers slightly before the application is deployed.
@@ -73,14 +75,14 @@ issue_end_entity() {
     # One-time enrolment code of a throwaway test entity (not an HSM PIN).
     random_secret > "$dir/enrol-code"
     python3 "$ROOT/scripts/answer-prompt.py" --secret-file "$dir/enrol-code" -- \
-        "${COMPOSE[@]}" exec ejbca /opt/keyfactor/bin/ejbca-tty.sh ra addendentity \
+        "${COMPOSE[@]}" exec "$CA_SERVICE" /opt/keyfactor/bin/ejbca-tty.sh ra addendentity \
         --username "$user" --dn "CN=$user" --caname "$ca" --type 1 --token USERGENERATED
     openssl req -new -newkey rsa:2048 -nodes -keyout "$dir/ee.key" -subj "/CN=$user" -out "$dir/ee.csr" 2>/dev/null \
         || fail "openssl req does not work on this machine: no openssl.cnf?"
     to_container "/tmp/$user.csr" < "$dir/ee.csr"
     # createcert has no prompt for the enrolment code; it is read from a file inside the container.
     to_container "/tmp/$user.code" < "$dir/enrol-code"
-    "${COMPOSE[@]}" exec -T ejbca sh -c \
+    "${COMPOSE[@]}" exec -T "$CA_SERVICE" sh -c \
         "/opt/keyfactor/bin/ejbca.sh createcert --username '$user' --password \"\$(cat /tmp/$user.code)\" -c /tmp/$user.csr -f /tmp/$user.pem; rc=\$?; rm -f /tmp/$user.code; exit \$rc"
     from_container "/tmp/$user.pem" > "$dir/ee.pem"
 }

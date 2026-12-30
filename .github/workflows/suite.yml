@@ -29,7 +29,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        stage: ${{ fromJSON(inputs.stage != '' && format('["{0}"]', inputs.stage) || '["softhsm", "kryoptic", "bouncyhsm", "nethsm", "card", "migration", "pgmigration", "resilience", "regression", "separated", "install"]') }}
+        stage: ${{ fromJSON(inputs.stage != '' && format('["{0}"]', inputs.stage) || '["softhsm", "kryoptic", "bouncyhsm", "nethsm", "card", "migration", "pgmigration", "resilience", "regression", "separated", "install", "cluster"]') }}
         runner: [ubuntu-24.04, ubuntu-24.04-arm]
         exclude:
           # NetHSM comes as an x86-64 image only.
