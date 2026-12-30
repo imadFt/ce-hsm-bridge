@@ -135,8 +135,8 @@ HSM failures.
 |---|---|---|
 | SoftHSM2 | Life of a CA with both tokens, OCSP, restart, web pages, REST | 41 |
 | Kryoptic | The same | 41 |
-| Bouncy HSM | The same, over the network | 41 |
-| NetHSM test image | The same with classic algorithms, x86-64 only | 26 |
+| Bouncy HSM | The same, over the network, and a restart of the HSM | 43 |
+| NetHSM test image | The same with classic algorithms, and a restart of the HSM, x86-64 only | 28 |
 | Simulated smart card | Both tokens, restart, full card | 3 |
 | CE 9.3.7 to 9.6.3 | Migration, rollback, repair of a blocked CA | 25 |
 | HSM failures and load | HSM lost or absent, wrong PIN, parallel issuance | 8 |

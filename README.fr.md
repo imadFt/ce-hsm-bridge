@@ -153,8 +153,9 @@ bibliothèque PKCS#11 de votre fabricant.
 - Après un redémarrage de la CA, un jeton à activation manuelle est hors
   ligne jusqu'à la saisie du PIN. L'activation automatique évite cette étape,
   mais EJBCA garde alors le PIN dans sa base, masqué et non chiffré.
-- Après une coupure du HSM, la CA peut ne pas se reconnecter seule. Dans
-  la démonstration séparée, il faut la redémarrer après le HSM, puis réactiver
+- Après un redémarrage du HSM, le jeton PKCS#11 3.2 se reconnecte seul si son
+  PIN est enregistré. Le jeton classique peut demander un redémarrage de la CA
+  ([détails](docs/limits.fr.md)). Dans la démonstration séparée, il faut la redémarrer après le HSM, puis réactiver
   les jetons.
 - Deux jetons sur le même emplacement partagent la même session. Désactiver
   l'un met donc l'autre hors ligne.
@@ -169,8 +170,8 @@ renouvellement. Elle couvre aussi la migration, la charge et les pannes du HSM.
 |---|---|---|
 | SoftHSM2 | Vie d'une CA avec les deux jetons, OCSP, redémarrage, pages web, REST | 41 |
 | Kryoptic | Les mêmes cas | 41 |
-| Bouncy HSM | Les mêmes cas, par le réseau | 41 |
-| NetHSM, image de test | Les mêmes cas en algorithmes classiques, x86-64 seulement | 26 |
+| Bouncy HSM | Les mêmes cas, par le réseau, et un redémarrage du HSM | 43 |
+| NetHSM, image de test | Les mêmes cas en algorithmes classiques, et un redémarrage du HSM, x86-64 seulement | 28 |
 | Carte à puce simulée | Les deux jetons, redémarrage, carte pleine | 3 |
 | CE 9.3.7 vers 9.6.3 | Migration, retour arrière, déblocage d'une CA | 25 |
 | Pannes du HSM et charge | HSM perdu ou absent, mauvais PIN, émissions en parallèle | 8 |

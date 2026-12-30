@@ -1,6 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.1.3 - reconnection after a restart of the HSM
+
+For EJBCA CE 9.6.3. To upgrade from an earlier version, rebuild the image and
+restart the CA: the database, the keys and the settings do not change.
 
 - **PKCS#11 3.2 token: it signs again by itself after a restart of the HSM**,
   when its PIN is stored. The library of a network HSM may ask to be initialised
