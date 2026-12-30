@@ -35,6 +35,8 @@ call() {
 }
 printf '{"unlockPassphrase":"%s","adminPassphrase":"%s","systemTime":"%s"}' "$ADMIN" "$ADMIN" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
     | call POST /provision ""
+# Without this, a NetHSM that restarts stays locked until someone gives its unlock passphrase.
+printf '{"status":"on"}' | call PUT /config/unattended-boot admin
 
 umask 077
 {
