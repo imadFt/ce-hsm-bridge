@@ -1,5 +1,13 @@
 # Changelog
 
+## Not released yet
+
+- Classic token, with several nodes: a key made on one node is used by the
+  others without a new activation of the crypto token.
+- Classic token: the first signature no longer fails after the settings of an
+  auto-activated crypto token changed on another node.
+- [A guide for clusters](docs/cluster.md), and tests with two nodes.
+
 ## 0.1.3 - reconnection after a restart of the HSM
 
 For EJBCA CE 9.6.3. To upgrade from an earlier version, rebuild the image and

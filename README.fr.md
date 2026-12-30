@@ -177,6 +177,7 @@ renouvellement. Elle couvre aussi la migration, la charge et les pannes du HSM.
 | Pannes du HSM et charge | HSM perdu ou absent, mauvais PIN, émissions en parallèle | 8 |
 | HSM dans une zone séparée | Isolation, vie d'une CA à travers le canal | 25 |
 | Guide d'installation | L'image et les fichiers du guide | 7 |
+| Deux nœuds | Une base et un HSM, un nœud ou le HSM redémarré, nœuds remplacés un par un | 13 |
 
 Ce sont les cas du niveau rapide, lancé avant chaque version sur x86-64 et
 arm64. Le niveau complet a plus d'algorithmes et teste aussi la migration sur
@@ -186,8 +187,9 @@ anglais).
 
 Aucun HSM matériel n'a été testé. Le jeton PKCS#11 3.2 ne fait que signer : il
 ne permet pas la récupération de clés. Les clés de chiffrement n'ont pas été
-testées avec le jeton classique, ni les grappes de serveurs, ni les
-performances. Les autres limites sont dans
+testées avec le jeton classique, ni les performances. Un
+[cluster](docs/cluster.fr.md) n'a été testé qu'avec deux nœuds. Les autres
+limites sont dans
 [docs/limits.fr.md](docs/limits.fr.md).
 
 ## Quand une nouvelle version d'EJBCA sort
@@ -240,6 +242,7 @@ nous aide.
 | [Le jeton PKCS#11 3.2](docs/token.fr.md) | Algorithmes, clés, PIN, hachage |
 | [Compatibilité des HSM](docs/hsm-compatibility.md) | Les HSM testés et leurs réglages (en anglais) |
 | [Zone HSM séparée](docs/separated-hsm.fr.md) | Le HSM logiciel dans son propre conteneur |
+| [Plusieurs nœuds](docs/cluster.fr.md) | Ce qu'il faut pour un cluster, et ce qui a été testé |
 | [Limites](docs/limits.fr.md) | Ce qui ne marche pas ou n'a pas été testé |
 | [La suite de tests](docs/testing.md) | Ce qui est testé, et comment (en anglais) |
 

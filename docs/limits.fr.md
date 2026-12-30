@@ -7,11 +7,12 @@
 - Aucun HSM matériel ni aucune vraie carte à puce. Les tests utilisent des
   HSM logiciels (SoftHSM2, Kryoptic, Bouncy HSM, l'image de test de NetHSM) et
   une carte simulée.
-- Les grappes de serveurs et les performances.
+- Les performances.
+- Un [cluster](cluster.fr.md) avec une base répliquée ou des HSM synchronisés.
+  Deux nœuds sur une base et un HSM ont été testés.
 - Les clés de chiffrement avec le jeton classique.
-- Bouncy HSM et NetHSM ailleurs que sur arm64, NetHSM y étant émulé.
-- La suite complète sur une machine x86-64 native : seul le niveau rapide y a
-  été lancé.
+- NetHSM ailleurs que sur x86-64 : son image de test n'existe que pour cette
+  architecture.
 - La création des clés et des CA dans l'interface : les tests la font en ligne
   de commande. Ils lisent les pages et y créent des jetons.
 

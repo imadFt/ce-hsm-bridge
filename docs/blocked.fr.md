@@ -233,7 +233,7 @@ Le répondeur OCSP fait partie des cas `deleted/*`. L'étape `resilience` rejoue
 la partie 4 : `failure/library-moved` et `failure/wrong-auto-pin-*`.
 
 Pas testé : un HSM matériel et son verrouillage réel, une autre version de
-départ, un emplacement renommé, et une grappe de serveurs.
+départ, un emplacement renommé, et un cluster pendant cette réparation.
 
 ## Éviter la situation
 

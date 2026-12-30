@@ -4,13 +4,14 @@
 
 - No key recovery with the PKCS#11 3.2 token: it signs only. With the
   classic token, encryption keys were not tested.
-- Clusters were not tested, and no performance figure is published.
+- [Clusters](cluster.md): two nodes on one database and one HSM were tested. A
+  replicated database and HSMs kept in sync were not. No performance figure is
+  published.
 - Software HSMs only (SoftHSM2, a development build of it for ML-DSA and
   SLH-DSA, Kryoptic, Bouncy HSM, and the test image of NetHSM) and a simulated smart card. No hardware HSM and no
   real card was tested.
-- Tested on Linux arm64 and x86-64, except Bouncy HSM and NetHSM: arm64 only,
-  with NetHSM itself under x86-64 emulation. On native x86-64, only the quick level of
-  the suite was run (151 cases, all passed). The native structures of the PKCS#11 3.2 token assume a 64-bit
+- Tested on Linux arm64 and x86-64, except NetHSM: its test image exists for
+  x86-64 only. The native structures of the PKCS#11 3.2 token assume a 64-bit
   Linux or macOS.
 - The tests read the admin web pages (the tokens and their keys show up, both
   token types are offered) and create crypto tokens with their form; keys and

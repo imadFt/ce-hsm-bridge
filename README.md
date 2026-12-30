@@ -142,6 +142,7 @@ HSM failures.
 | HSM failures and load | HSM lost or absent, wrong PIN, parallel issuance | 8 |
 | HSM in a separate zone | Isolation, life of a CA through the channel | 25 |
 | Installation guide | The image and the files of the guide | 7 |
+| Two nodes | One database and one HSM, a node or the HSM restarted, nodes replaced one by one | 13 |
 
 These are the cases of the quick level, which runs before each release on
 x86-64 and arm64. The full level has more algorithms and also migrates on
@@ -150,7 +151,8 @@ PostgreSQL. The reports are in the [Actions tab](https://github.com/imadFt/ce-hs
 
 No hardware HSM was tested. The PKCS#11 3.2 token only signs, so it cannot be
 used for key recovery, and encryption keys were not tested with the classic
-token. Clusters and performance were not tested either. The other limits are
+token. Performance was not tested either. [Clusters](docs/cluster.md) were
+tested with two nodes only. The other limits are
 listed in [docs/limits.md](docs/limits.md).
 
 ## Following the releases of CE
@@ -188,6 +190,7 @@ helps.
 | [The PKCS#11 3.2 token](docs/token.md) | Algorithms, keys, PIN, hashing |
 | [HSM compatibility](docs/hsm-compatibility.md) | The HSMs tested, and their settings |
 | [Separate HSM zone](docs/separated-hsm.md) | A lab with the software HSM in its own container |
+| [Several nodes](docs/cluster.md) | What a cluster needs, and what was tested |
 | [Limits](docs/limits.md) | What does not work or was not tested |
 | [Test suite](docs/testing.md) | What is tested, and how to run it |
 

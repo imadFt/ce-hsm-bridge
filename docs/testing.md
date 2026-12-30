@@ -33,6 +33,7 @@ that no PIN is in the logs.
 | `resilience` | SoftHSM2 | Parallel issuance, long series of signatures, HSM lost or absent, library moved, wrong PIN |
 | `separated` | SoftHSM2 [in its own zone](separated-hsm.md) | Isolation of the zones, life of a CA through the channel, clean refusal of what p11-kit does not relay |
 | `install` | The files of `examples/install` | What the [installation guide](install.md) says |
+| `cluster` | Two nodes on MariaDB and Bouncy HSM | Both nodes sign at the same time, activation on each node, a new key made on one node, a node killed, restart of the HSM, nodes replaced one after the other |
 | `regression` | The `scripts/it-*.sh` scripts | Each one, as a whole |
 
 For each algorithm, the life of a CA is: keys, root and subordinate CA,
@@ -79,6 +80,6 @@ The tests work around these. They are not specific to ce-hsm-bridge.
 
 ## Not tested
 
-No hardware HSM and no real card, clusters, performance and endurance,
+No hardware HSM and no real card, a cluster with a replicated database, performance and endurance,
 databases other than MariaDB and PostgreSQL, and a migration from a version
 other than CE 9.3.7.

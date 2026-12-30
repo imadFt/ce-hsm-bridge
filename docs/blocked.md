@@ -226,7 +226,7 @@ The OCSP responder is part of the `deleted/*` cases. The stage `resilience`
 replays part 4: `failure/library-moved` and `failure/wrong-auto-pin-*`.
 
 Not tested: a hardware HSM and its real lockout, another starting version, a
-renamed slot, and a cluster.
+renamed slot, and a cluster during that repair.
 
 ## Avoiding it
 
