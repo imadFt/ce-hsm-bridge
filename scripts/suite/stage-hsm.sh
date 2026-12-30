@@ -134,6 +134,12 @@ hsm_stage_cases() {
     case_run -q $HSM_STAGE/v32-hsm-hashing/after-restart hashing_after_restart HEcP256 $HSM_STAGE/v32-hsm-hashing/EcP256
     case_run -q $HSM_STAGE/v32-token/key-attributes     key_attributes_case "$HSM_TOKEN_LABEL" 2
     [[ -z "$classic" ]] || case_run -q $HSM_STAGE/classic-token/key-attributes key_attributes_case "$SLOT_B" 2
+    # The HSMs that are servers of their own are restarted while the CA runs.
+    if [[ "$HSM_STAGE" == "bouncyhsm" || "$HSM_STAGE" == "nethsm" ]]; then
+        # The classic token first: it needs a restart of the CA, which leaves a sound library to the other one.
+        case_run -q $HSM_STAGE/classic-token/hsm-restart reconnect_classic_case "$HSM_CLASSIC_TOKEN" ReconnectClassic
+        case_run -q $HSM_STAGE/v32-token/hsm-restart     reconnect_case "$HSM_AUTO_TOKEN" ReconnectV32 240
+    fi
 }
 
 stage_softhsm_env()    { hsm_stage_env softhsm /usr/lib64/pkcs11/libsofthsm2.so; }

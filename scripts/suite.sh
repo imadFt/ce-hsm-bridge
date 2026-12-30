@@ -44,7 +44,7 @@ while [[ $# -gt 0 ]]; do
     shift
 done
 
-for file in lib algorithms steps-lifecycle steps-token steps-web steps-paths steps-hashing; do
+for file in lib algorithms steps-lifecycle steps-token steps-web steps-paths steps-hashing steps-reconnect; do
     # shellcheck disable=SC1090
     source "$ROOT/scripts/suite/$file.sh"
 done
