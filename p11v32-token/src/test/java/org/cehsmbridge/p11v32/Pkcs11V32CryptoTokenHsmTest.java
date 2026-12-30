@@ -819,6 +819,41 @@ public class Pkcs11V32CryptoTokenHsmTest {
         auto.deleteEntry(alias);
     }
 
+    /** After a restart of a network HSM its library may ask to be initialised again (CKR_CRYPTOKI_NOT_INITIALIZED). */
+    @Test
+    public void libraryThatLostItsStateIsInitialisedAgain() throws Exception {
+        final Pkcs11V32CryptoToken auto = newToken(userPin);
+        final String alias = "lost-library";
+        auto.deleteEntry(alias);
+        auto.generateKeyPair("ML-DSA-44", alias);
+        final PrivateKey privateKey = auto.getPrivateKey(alias);
+        final PublicKey publicKey = auto.getPublicKey(alias);
+        final ExecutorService threads = Executors.newFixedThreadPool(8);
+        try {
+            for (int round = 0; round < 3; round++) {
+                auto.connectionForTest().finalizeLibraryForTest();
+                // Several threads notice it at the same time: one of them initialises, all of them sign.
+                final List<Future<Boolean>> signed = new ArrayList<>();
+                for (int n = 0; n < 24; n++) {
+                    final byte[] message = { (byte) round, (byte) n };
+                    signed.add(threads.submit(() -> {
+                        final Signature signer = Signature.getInstance("ML-DSA-44", auto.getSignProviderName());
+                        signer.initSign(privateKey);
+                        signer.update(message);
+                        return verifyWithBc("ML-DSA-44", publicKey, message, signer.sign());
+                    }));
+                }
+                for (final Future<Boolean> one : signed) {
+                    assertTrue("the signature must verify", one.get());
+                }
+            }
+        } finally {
+            threads.shutdownNow();
+        }
+        auto.deleteEntry(alias);
+        token.activate(userPin);
+    }
+
     /**
      * PKCS#11 guarantees an object handle for the session that got it only. The module of NetHSM, for one, numbers
      * its objects anew when the JDK's provider initialises it a second time: a handle kept from before then

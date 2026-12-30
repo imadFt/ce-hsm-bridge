@@ -57,6 +57,11 @@ final class P11Exception extends RuntimeException {
         return connectionLost;
     }
 
+    /** @return true when the library must be initialised again before anything else works. */
+    boolean isLibraryNotInitialized() {
+        return ckr == CKR.CRYPTOKI_NOT_INITIALIZED;
+    }
+
     /** @return true when the library rejected the PIN itself. */
     boolean isAuthenticationFailure() {
         return ckr == CKR.PIN_INCORRECT || ckr == CKR.PIN_INVALID || ckr == CKR.PIN_LEN_RANGE || ckr == CKR.PIN_LOCKED

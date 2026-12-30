@@ -33,6 +33,13 @@
   met l'autre hors ligne jusqu'à la saisie du PIN.
 - Sur un même emplacement, le fichier d'attributs d'un second jeton classique
   est ignoré.
+- Après un redémarrage du HSM, le jeton PKCS#11 3.2 signe de nouveau tout seul
+  si son PIN est enregistré (activation automatique). Sinon, quelqu'un le
+  ressaisit. Testé avec Bouncy HSM seulement. À travers p11-kit, il ne revient
+  pas : redémarrez la CA.
+- Le jeton classique ne revient pas après un redémarrage du HSM : redémarrez la
+  CA. C'est aussi le cas sur un serveur où les deux jetons utilisent la même
+  bibliothèque.
 - Après la perte puis le retour du stockage de SoftHSM2, il a fallu redémarrer
   la CA pour qu'elle signe de nouveau.
 - Le jeton classique ne crée pas de clés Ed25519.

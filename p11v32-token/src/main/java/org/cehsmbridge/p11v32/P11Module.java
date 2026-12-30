@@ -15,9 +15,12 @@ package org.cehsmbridge.p11v32;
 import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
+import org.apache.log4j.Logger;
 import org.pkcs11.jacknji11.CKR;
 import org.pkcs11.jacknji11.CKRException;
 import org.pkcs11.jacknji11.CK_C_INITIALIZE_ARGS;
@@ -35,12 +38,17 @@ import com.sun.jna.NativeLibrary;
  * crypto token that uses it. It is never finalised: another PKCS#11 client in
  * the same JVM (for example the JDK's SunPKCS11 provider) may have loaded the
  * same library, and C_Finalize would cut it off as well.
+ *
+ * It is initialised again only when the library itself says that it no longer
+ * is, as the library of a network HSM may do after a restart of the HSM.
  */
 final class P11Module {
 
+    private static final Logger log = Logger.getLogger(P11Module.class);
     private static final Map<String, P11Module> MODULES = new HashMap<>();
 
     private final String path;
+    private final Cryptoki cryptoki;
     private final CryptokiE api;
     private final Map<Long, TokenConnection> connections = new HashMap<>();
 
@@ -50,12 +58,39 @@ final class P11Module {
         // the function table, which is all the standard requires a library to export.
         final boolean byName = FunctionListBinding.exportsFunctions(NativeLibrary.getInstance(path));
         final Cryptoki cryptoki = new Cryptoki(byName ? new JNA(path) : new JNA(FunctionListBinding.load(path)));
+        this.cryptoki = cryptoki;
+        initialize();
+        this.api = new CryptokiE(cryptoki);
+    }
+
+    /** @return false when the library was initialised already. */
+    private boolean initialize() {
         // The application server signs from many threads: ask the library to do its own locking.
         final long rv = cryptoki.Initialize(new CK_C_INITIALIZE_ARGS(null, null, null, null, CK_C_INITIALIZE_ARGS.CKF_OS_LOCKING_OK));
         if (rv != CKR.OK && rv != CKR.CRYPTOKI_ALREADY_INITIALIZED) {
             throw new P11Exception("C_Initialize of " + path, new CKRException(rv));
         }
-        this.api = new CryptokiE(cryptoki);
+        return rv == CKR.OK;
+    }
+
+    /**
+     * Initialises the library again after it answered CKR_CRYPTOKI_NOT_INITIALIZED. All its sessions are gone then, and
+     * their numbers may be given out again: every connection forgets its own before any of them opens a new one.
+     * The caller holds the lock of no connection.
+     *
+     * @throws P11Exception if the library refuses, for instance because its HSM is still away
+     */
+    synchronized void reinitialize() {
+        final List<TokenConnection> all = new ArrayList<>(connections.values());
+        all.forEach(TokenConnection::block);
+        try {
+            if (initialize()) {
+                all.forEach(TokenConnection::forgetSessions);
+                log.info("Initialised " + path + " again: the library had lost its state, as after a restart of the HSM.");
+            }
+        } finally {
+            all.forEach(TokenConnection::unblock);
+        }
     }
 
     /**

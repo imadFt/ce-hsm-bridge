@@ -477,6 +477,11 @@ final class TokenConnection {
         api.CloseAllSessions(slotId);
     }
 
+    /** Finalises the library behind everyone's back: it answers then as the library of a network HSM that restarted. For tests. */
+    void finalizeLibraryForTest() {
+        api.Finalize();
+    }
+
     /** @return the number of token objects visible in the slot. For tests. */
     long countObjectsForTest() {
         return withSession("Counting objects", session -> (long) api.FindObjects(session, new CKA(CKA.TOKEN, true)).length);
@@ -580,6 +585,23 @@ final class TokenConnection {
         } catch (IOException | GeneralSecurityException e) {
             throw new P11Exception("The public key returned by the token cannot be decoded: " + e.getMessage());
         }
+    }
+
+    /** Keeps every operation out until {@link #unblock()}, while the library is initialised again. */
+    void block() {
+        lock.writeLock().lock();
+    }
+
+    void unblock() {
+        lock.writeLock().unlock();
+    }
+
+    /** Forgets the sessions without closing them: they are gone, and their numbers may belong to others. Caller has called {@link #block()}. */
+    void forgetSessions() {
+        loggedIn = false;
+        keyCache.clear();
+        idleSessions.clear();
+        loginSession = -1;
     }
 
     /** Caller holds the write lock. */

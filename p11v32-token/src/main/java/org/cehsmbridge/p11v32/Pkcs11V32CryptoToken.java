@@ -163,7 +163,17 @@ public class Pkcs11V32CryptoToken extends BaseCryptoToken {
         final TokenConnection target = connection();
         active = false;
         try {
-            target.login(authCode);
+            try {
+                target.login(authCode);
+            } catch (P11Exception e) {
+                if (!e.isLibraryNotInitialized()) {
+                    throw e;
+                }
+                P11Module.get(library).reinitialize();
+                // The slots may have been numbered anew.
+                forgetConnection();
+                connection().login(authCode);
+            }
         } catch (P11Exception e) {
             if (e.isAuthenticationFailure()) {
                 throw new CryptoTokenAuthenticationFailedException(e.getMessage());
@@ -414,7 +424,7 @@ public class Pkcs11V32CryptoToken extends BaseCryptoToken {
                     throw e;
                 }
                 log.warn("Crypto token " + getId() + " lost its HSM session, trying to log in again: " + e.getMessage());
-                active = false;
+                // The connection knows that it is lost. Another thread may have repaired it since: do not undo that.
                 return activeConnection().sign(alias, mechanism, parameter, data);
             }
         } catch (P11Exception | CryptoTokenOfflineException e) {
@@ -450,6 +460,10 @@ public class Pkcs11V32CryptoToken extends BaseCryptoToken {
                     "The keys in the crypto token with id " + getId() + " could not be accessed. Is the crypto token active?");
         }
         return connection;
+    }
+
+    private synchronized void forgetConnection() {
+        connection = null;
     }
 
     private synchronized TokenConnection connection() throws CryptoTokenOfflineException {

@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- **PKCS#11 3.2 token: it signs again by itself after a restart of the HSM**,
+  when its PIN is stored. The library of a network HSM may ask to be initialised
+  again (`CKR_CRYPTOKI_NOT_INITIALIZED`); the token did not do it, and the CA had
+  to be restarted. The classic token still needs a restart of the CA.
+
 ## 0.1.2 - demo and documentation
 
 For EJBCA CE 9.6.3. The two crypto tokens are the same as in 0.1.1: there is no
