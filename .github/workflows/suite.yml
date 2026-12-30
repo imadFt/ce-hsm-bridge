@@ -2,11 +2,19 @@
 #
 # The quick level of the test suite, on request: before a release, or after a
 # change that the short checks of ci.yml do not cover. One job per stage, so
-# that the stages run at the same time.
+# that the stages run at the same time. One stage can be run alone, and only
+# the cases whose id matches a filter.
 name: Test suite
 
 on:
   workflow_dispatch:
+    inputs:
+      stage:
+        description: One stage only (empty for all)
+        default: ""
+      filter:
+        description: Only the cases whose id matches this regular expression
+        default: ""
 
 permissions:
   contents: read
@@ -21,7 +29,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        stage: [softhsm, kryoptic, bouncyhsm, nethsm, card, migration, pgmigration, resilience, regression, separated, install]
+        stage: ${{ fromJSON(inputs.stage != '' && format('["{0}"]', inputs.stage) || '["softhsm", "kryoptic", "bouncyhsm", "nethsm", "card", "migration", "pgmigration", "resilience", "regression", "separated", "install"]') }}
         runner: [ubuntu-24.04, ubuntu-24.04-arm]
         exclude:
           # NetHSM comes as an x86-64 image only.
@@ -33,7 +41,9 @@ jobs:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/openssl
       - name: Test suite, one stage
-        run: scripts/suite.sh --quick --stage "${{ matrix.stage }}"
+        env:
+          FILTER: ${{ inputs.filter }}
+        run: scripts/suite.sh --quick --stage "${{ matrix.stage }}" --filter "$FILTER"
       - name: Report
         if: always()
         run: cat .work/suite-results/latest/report.md >> "$GITHUB_STEP_SUMMARY" || true
