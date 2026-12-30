@@ -43,6 +43,7 @@ import org.junit.AfterClass;
 import org.junit.BeforeClass;
 import org.junit.Test;
 
+import com.keyfactor.util.keys.token.BaseCryptoToken;
 import com.keyfactor.util.keys.token.CryptoToken;
 import com.keyfactor.util.keys.token.CryptoTokenAuthenticationFailedException;
 import com.keyfactor.util.keys.token.CryptoTokenOfflineException;
@@ -101,12 +102,16 @@ public class PKCS11CryptoTokenSoftHsmTest {
             Security.addProvider(new BouncyCastleProvider());
         }
 
+        token = new PKCS11CryptoToken();
+        token.init(slotProperties(), null, 4711);
+    }
+
+    private static Properties slotProperties() {
         final Properties properties = new Properties();
         properties.setProperty(PKCS11CryptoToken.SHLIB_LABEL_KEY, library);
         properties.setProperty(PKCS11CryptoToken.SLOT_LABEL_TYPE, Pkcs11SlotLabelType.SLOT_LABEL.getKey());
         properties.setProperty(PKCS11CryptoToken.SLOT_LABEL_VALUE, TOKEN_LABEL);
-        token = new PKCS11CryptoToken();
-        token.init(properties, null, 4711);
+        return properties;
     }
 
     @AfterClass
@@ -118,6 +123,7 @@ public class PKCS11CryptoTokenSoftHsmTest {
 
     @Test
     public void lifecycleRsaAndEcdsa() throws Exception {
+        token.deactivate();
         assertEquals("token must start offline", CryptoToken.STATUS_OFFLINE, token.getTokenStatus());
 
         try {
@@ -171,6 +177,36 @@ public class PKCS11CryptoTokenSoftHsmTest {
         token.activate(userPin);
         assertEquals(rsaPublic, token.getPublicKey("rsa2048"));
         signInTokenAndVerifyInSoftware("rsa2048", "SHA256withRSA");
+    }
+
+    /** As on the other node of a cluster: a crypto token that is already active finds a key made by another one. */
+    @Test
+    public void findsKeyMadeByAnotherCryptoToken() throws Exception {
+        if (token.getTokenStatus() != CryptoToken.STATUS_ACTIVE) {
+            token.activate(userPin);
+        }
+        final PKCS11CryptoToken other = new PKCS11CryptoToken();
+        other.init(slotProperties(), null, 4712);
+        other.activate(userPin);
+        token.generateKeyPair("secp256r1", "madeElsewhere");
+        assertTrue("an alias used elsewhere must not be free", other.isAliasUsed("madeElsewhere"));
+        assertNotNull(other.getPrivateKey("madeElsewhere"));
+        assertEquals(token.getPublicKey("madeElsewhere"), other.getPublicKey("madeElsewhere"));
+        assertFalse(other.isAliasUsed("madeNowhere"));
+        token.deleteEntry("madeElsewhere");
+        other.deactivate();
+    }
+
+    /** CE asks for the name of the provider before the key: an auto-activated crypto token must know it at once. */
+    @Test
+    public void autoActivatedTokenKnowsItsProviderAtFirstUse() throws Exception {
+        final Properties properties = slotProperties();
+        BaseCryptoToken.setAutoActivatePin(properties, new String(userPin), true);
+        final PKCS11CryptoToken fresh = new PKCS11CryptoToken();
+        fresh.init(properties, null, 4713);
+        assertNotNull("no provider before the first use of a key", fresh.getSignProviderName());
+        assertEquals(CryptoToken.STATUS_ACTIVE, fresh.getTokenStatus());
+        fresh.deactivate();
     }
 
     private static void signInTokenAndVerifyInSoftware(final String alias, final String algorithm) throws Exception {

@@ -20,7 +20,9 @@ import java.security.KeyStore;
 import java.security.KeyStoreException;
 import java.security.NoSuchAlgorithmException;
 import java.security.NoSuchProviderException;
+import java.security.PrivateKey;
 import java.security.Provider;
+import java.security.PublicKey;
 import java.security.cert.CertificateException;
 import java.security.spec.AlgorithmParameterSpec;
 import java.util.Map;
@@ -31,6 +33,7 @@ import org.apache.commons.lang3.BooleanUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.log4j.Logger;
 
+import com.keyfactor.util.keys.CachingKeyStoreWrapper;
 import com.keyfactor.util.keys.KeyStoreTools;
 import com.keyfactor.util.keys.token.BaseCryptoToken;
 import com.keyfactor.util.keys.token.CryptoToken;
@@ -84,6 +87,10 @@ public class PKCS11CryptoToken extends BaseCryptoToken implements P11SlotUser {
      * again until another one is stored, a login succeeds, or the CA restarts.
      */
     private static final Map<String, String> REFUSED_PINS = new ConcurrentHashMap<>();
+
+    /** Added by ce-hsm-bridge, see loadIfUnknown: the shortest time between two reads of the keys of the slot, in ms. */
+    private static final long KEY_RELOAD_INTERVAL = 5000;
+    private transient long lastKeyReload = 0;
 
     private transient P11Slot p11slot;
 
@@ -192,6 +199,94 @@ public class PKCS11CryptoToken extends BaseCryptoToken implements P11SlotUser {
         if (stored == null || !stored.equals(REFUSED_PINS.get(slotKey()))) {
             super.autoActivate();
         }
+    }
+
+    /**
+     * Added by ce-hsm-bridge. A crypto token whose settings changed on another node of a cluster is created again here,
+     * and activates itself at its first use. CE asks for the name of the provider before it asks for the key: without
+     * an activation at that moment the name is not known yet, and the first signature fails.
+     */
+    @Override
+    public String getSignProviderName() {
+        if (p11slot == null) {
+            autoActivate();
+        }
+        return super.getSignProviderName();
+    }
+
+    /** Added by ce-hsm-bridge, see getSignProviderName. */
+    @Override
+    public String getEncProviderName() {
+        if (p11slot == null) {
+            autoActivate();
+        }
+        return super.getEncProviderName();
+    }
+
+    /**
+     * Added by ce-hsm-bridge. The key store of the JDK lists the keys of the slot once, when it is loaded. A key that
+     * another node of a cluster made later is not in it. When a key is unknown, the key store is loaded again: the
+     * slot is logged in, so no PIN is needed. The current key store is kept when that fails or does not bring the key.
+     */
+    private void loadIfUnknown(final String alias) {
+        if (StringUtils.isEmpty(alias) || p11slot == null || !isMissing(alias)) {
+            return;
+        }
+        synchronized (this) {
+            // Another thread may have loaded the key in the meantime.
+            if (!isMissing(alias) || System.currentTimeMillis() - lastKeyReload < KEY_RELOAD_INTERVAL) {
+                return;
+            }
+            try {
+                lastKeyReload = System.currentTimeMillis();
+                final KeyStore current = KeyStore.getInstance("PKCS11", p11slot.getProvider());
+                current.load(null, null);
+                if (current.isKeyEntry(alias)) {
+                    setKeyStore(current);
+                    log.info("Read the keys of Crypto Token with ID " + getId() + " again: found '" + alias + "', made elsewhere.");
+                }
+            } catch (Exception e) { // NOPMD: the HSM may fail in any way, and the caller then reports the key as missing
+                log.info("The keys of Crypto Token with ID " + getId() + " could not be read again: " + e);
+            }
+        }
+    }
+
+    /** Added by ce-hsm-bridge, see loadIfUnknown: true when the crypto token is active and does not know the key. */
+    private boolean isMissing(final String alias) {
+        final CachingKeyStoreWrapper current = keyStore;
+        try {
+            return current != null && !current.isKeyEntry(alias);
+        } catch (KeyStoreException e) {
+            return false;
+        }
+    }
+
+    /** Added by ce-hsm-bridge, see loadIfUnknown. */
+    @Override
+    public PrivateKey getPrivateKey(final String alias) throws CryptoTokenOfflineException {
+        loadIfUnknown(alias);
+        return super.getPrivateKey(alias);
+    }
+
+    /** Added by ce-hsm-bridge, see loadIfUnknown. */
+    @Override
+    public PublicKey getPublicKey(final String alias) throws CryptoTokenOfflineException {
+        loadIfUnknown(alias);
+        return super.getPublicKey(alias);
+    }
+
+    /** Added by ce-hsm-bridge, see loadIfUnknown. */
+    @Override
+    public boolean doesPrivateKeyExist(final String alias) {
+        loadIfUnknown(alias);
+        return super.doesPrivateKeyExist(alias);
+    }
+
+    /** Added by ce-hsm-bridge, see loadIfUnknown: an alias used on another node must not be used twice. */
+    @Override
+    public boolean isAliasUsed(final String alias) {
+        loadIfUnknown(alias);
+        return super.isAliasUsed(alias);
     }
 
     private String slotKey() {

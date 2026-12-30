@@ -1,6 +1,6 @@
 #!/bin/bash
 # SPDX-License-Identifier: LGPL-2.1-or-later
-# Runs the unit tests of the PKCS#11 3.2 crypto token in a container that has
+# Runs the unit tests of both crypto tokens in a container that has
 # a software HSM with ML-DSA (SoftHSM2 built from a pinned development commit).
 #
 # Usage: CE_HOME=/path/to/ejbca-ce scripts/test-p11v32.sh
@@ -31,12 +31,12 @@ exec docker run --rm \
         status=0
         ./gradlew --no-daemon -q -PceHome=/ce -PrequireHsm=true \
             -Ppkcs11Library=/usr/lib64/pkcs11/libsofthsm2.so \
-            :p11v32-token:test :p11v32-token:jar || status=$?
+            --continue :pkcs11-token:test :p11v32-token:test :p11v32-token:jar || status=$?
         echo "--- test results"
-        grep -ho "<testsuite [^>]*" p11v32-token/build/test-results/test/*.xml \
+        grep -ho "<testsuite [^>]*" *-token/build/test-results/test/*.xml \
             | sed -E "s/.*name=\"([^\"]*)\".*tests=\"([0-9]+)\".*skipped=\"([0-9]+)\".*failures=\"([0-9]+)\".*errors=\"([0-9]+)\".*/\1: \2 tests, \3 skipped, \4 failures, \5 errors/"
         if [ "$status" -ne 0 ]; then
-            grep -h -B1 -A12 "<failure\|<error" p11v32-token/build/test-results/test/*.xml | cut -c1-400
+            grep -h -B1 -A12 "<failure\|<error" *-token/build/test-results/test/*.xml | cut -c1-400
         fi
         exit "$status"
     '
