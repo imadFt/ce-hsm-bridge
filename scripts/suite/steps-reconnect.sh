@@ -2,6 +2,9 @@
 # The HSM restarts while the CA runs. Only for an HSM that is a server of its own.
 # Sourced by scripts/suite.sh.
 
+# NetHSM is locked after a restart: its operator gives the unlock passphrase. Nothing is done on the CA.
+reconnect_unlock() { [[ "${HSM_STAGE:-}" != "nethsm" ]] || "${COMPOSE[@]}" run --rm -T --no-deps hsm-init; }
+
 # reconnect_wait <CA> <seconds>: signs again and again until it works, without
 # any action on the crypto token; prints how long it took.
 reconnect_wait() {
@@ -14,7 +17,7 @@ reconnect_wait() {
         fi
         sleep 2
     done
-    echo "signs again $((SECONDS - started)) s after the start of the HSM, $refused attempts refused before"
+    echo "signs again $((SECONDS - started)) s after the HSM was back, $refused attempts refused before"
 }
 
 # reconnect_case <auto-activated crypto token> <CA to create> <seconds>
@@ -28,6 +31,7 @@ reconnect_case() {
 
     log "the HSM restarts while the CA is idle"
     "${COMPOSE[@]}" restart hsm
+    reconnect_unlock
     reconnect_wait "$name" "$limit" || reconnect_failed "$token" "$name" "$since" "after a restart of the HSM"
 
     log "the HSM stops, the CA tries to sign, the HSM starts"
@@ -35,6 +39,7 @@ reconnect_case() {
     for n in 1 2 3; do signs "$name" && fail "the CA signed without its HSM"; done
     [[ "$(ca_healthy)" == "200" || "$(ca_healthy)" == "500" ]] || fail "the CA no longer answers"
     "${COMPOSE[@]}" start hsm
+    reconnect_unlock
     reconnect_wait "$name" "$limit" || reconnect_failed "$token" "$name" "$since" "after signatures were asked without the HSM"
 
     fetch_ca_cert "$name" "$CASE_DIR/ca.pem"
@@ -66,6 +71,7 @@ reconnect_classic_case() {
     init_ca "$name" "$token" suiteDefault suiteDefault secp256r1 SHA256withECDSA 3650
     signs "$name" || fail "the CA does not sign before the test"
     "${COMPOSE[@]}" restart hsm
+    reconnect_unlock
     if reconnect_wait "$name" 20; then
         echo "the classic token came back by itself on this HSM"
         return 0

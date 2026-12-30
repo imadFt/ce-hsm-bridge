@@ -44,9 +44,8 @@ of a certificate when it searches for one, and Java 21 relies on that search.
   Protect this file like a PIN. A wrong PIN is still refused.
 - `hashing = hsm` works for RSA and for ECDSA with SHA-2, not with SHA-3.
 - After a restart, NetHSM stays locked until someone gives its unlock
-  passphrase, and restarting the CA does not help. To have it come back alone,
-  turn on its unattended boot. Weigh this first: whoever steals the device can
-  then start it.
+  passphrase, and restarting the CA does not help. NetHSM has an unattended
+  boot option; the test image cannot use it, so it was not tried here.
 - The module does not say whether a key was generated in the HSM (`CKA_LOCAL`).
 
 Example: `docker/compose.nethsm.yaml`.
