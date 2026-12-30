@@ -5,7 +5,8 @@
 - **PKCS#11 3.2 token: it signs again by itself after a restart of the HSM**,
   when its PIN is stored. The library of a network HSM may ask to be initialised
   again (`CKR_CRYPTOKI_NOT_INITIALIZED`); the token did not do it, and the CA had
-  to be restarted. The classic token still needs a restart of the CA.
+  to be restarted. The classic token may still need a restart of the CA: see the
+  [limits](docs/limits.md).
 
 ## 0.1.2 - demo and documentation
 

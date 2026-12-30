@@ -35,11 +35,12 @@
   est ignoré.
 - Après un redémarrage du HSM, le jeton PKCS#11 3.2 signe de nouveau tout seul
   si son PIN est enregistré (activation automatique). Sinon, quelqu'un le
-  ressaisit. Testé avec Bouncy HSM seulement. À travers p11-kit, il ne revient
+  ressaisit. Testé avec Bouncy HSM et NetHSM (une fois
+  [déverrouillé](hsm-compatibility.md#nethsm)). À travers p11-kit, il ne revient
   pas : redémarrez la CA.
-- Le jeton classique ne revient pas après un redémarrage du HSM : redémarrez la
-  CA. C'est aussi le cas sur un serveur où les deux jetons utilisent la même
-  bibliothèque.
+- Le jeton classique peut ne pas revenir après un redémarrage du HSM : il
+  revient avec NetHSM, pas avec Bouncy HSM. S'il ne revient pas, redémarrez la
+  CA.
 - Après la perte puis le retour du stockage de SoftHSM2, il a fallu redémarrer
   la CA pour qu'elle signe de nouveau.
 - Le jeton classique ne crée pas de clés Ed25519.

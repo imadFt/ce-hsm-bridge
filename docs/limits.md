@@ -25,10 +25,11 @@
 - The attributes file of a second classic token on the same slot is ignored.
 - After a restart of the HSM, the PKCS#11 3.2 token signs again by itself when
   its PIN is stored (auto-activation). Without a stored PIN, someone gives it
-  again. Tested with Bouncy HSM only. Through p11-kit it does not come back:
-  restart the CA.
-- The classic token does not come back after a restart of the HSM: restart the
-  CA. The same goes for a server where both tokens use the same library.
+  again. Tested with Bouncy HSM and NetHSM (once
+  [unlocked](hsm-compatibility.md#nethsm)). Through p11-kit it does not come
+  back: restart the CA.
+- The classic token may not come back after a restart of the HSM: it does with
+  NetHSM, it does not with Bouncy HSM. If it does not, restart the CA.
 - After the storage of SoftHSM2 was lost and came back, the CA had to be
   restarted before it signed again, with either token.
 - CE 9.6.3 cannot renew the key of an SLH-DSA CA, with any crypto token.
