@@ -1,6 +1,10 @@
 # Changelog
 
-## Not released yet
+## 0.1.4 - several nodes
+
+For EJBCA CE 9.6.3. To upgrade from an earlier version, rebuild the image and
+restart the CA: the database, the keys and the settings do not change. With one
+node only, or with the PKCS#11 3.2 token only, nothing changes from 0.1.3.
 
 - Classic token, with several nodes: a key made on one node is used by the
   others without a new activation of the crypto token.

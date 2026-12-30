@@ -27,7 +27,7 @@ PIN s'enregistre une seule fois, sur n'importe quel nœud.
 
 Une clé créée sur un nœud, par exemple au renouvellement d'une CA avec une
 nouvelle clé, est utilisée par les autres nœuds sans rien faire. Avec le jeton
-classique, il faut une version plus récente que la 0.1.3. Jusqu'à la 0.1.3,
+classique, il faut la version 0.1.4 ou plus récente. Jusqu'à la 0.1.3,
 désactivez puis activez le jeton sur les autres nœuds après chaque nouvelle clé.
 
 ## Redémarrage du HSM

@@ -26,7 +26,7 @@ PIN is stored once, on any node.
 
 A key made on one node, for example when a CA is renewed with a new key, is
 used by the other nodes without any action. With the classic token, this needs
-a version later than 0.1.3. Up to 0.1.3, deactivate and activate the crypto
+version 0.1.4 or later. Up to 0.1.3, deactivate and activate the crypto
 token on the other nodes after each new key.
 
 ## Restart of the HSM
